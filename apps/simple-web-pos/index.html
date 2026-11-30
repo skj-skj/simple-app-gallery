@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f6f4a">
+<title>Kirana Order Pad</title>
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1d1d1b;--mute:#6b6a65;--line:#e2ded4;--acc:#1f6f4a;--acc2:#e8f3ec;--warn:#b3261e;--fs:17px}
+body.large{--fs:20px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font:var(--fs)/1.3 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;height:100dvh;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:disabled{opacity:.4}
+header{display:flex;align-items:center;gap:8px;padding:8px 10px;padding-top:calc(8px + env(safe-area-inset-top));background:var(--acc);color:#fff}
+header .t{flex:1;font-weight:700;text-align:left}
+header .t small{display:block;font-weight:400;opacity:.85;font-size:.75em}
+.hb{min-width:48px;height:44px;border-radius:10px;background:rgba(255,255,255,.15);font-weight:600;padding:0 12px}
+#cats{display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:var(--card);border-bottom:1px solid var(--line)}
+.cat{padding:8px 12px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-weight:600;font-size:.88em;min-height:44px}
+.cat.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+#items{flex:1;overflow-y:auto;padding:8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(7.5em,1fr));gap:8px;align-content:start}
+.it{background:var(--card);border:1px solid var(--line);border-radius:14px;min-height:78px;padding:12px 6px 8px;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:2px;position:relative}
+.it:active{transform:scale(.97);background:var(--acc2)}
+.it span{font-size:.85em;color:var(--mute)}
+.it .in{position:absolute;top:4px;right:4px;background:var(--acc);color:#fff;border-radius:999px;font-size:.62em;padding:2px 7px;font-weight:700;font-style:normal}
+#bar{display:flex;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);align-items:center}
+#last{flex:1;font-size:.85em;color:var(--mute);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#last b{color:var(--ink)}
+.pbtn{background:var(--acc);color:#fff;border-radius:12px;padding:0 16px;min-height:52px;font-weight:700}
+.sbtn{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:0 14px;min-height:52px;font-weight:600}
+.danger{color:var(--warn)}
+.wide{width:100%;margin-top:12px}
+.big{min-width:60px;font-size:1.5em}
+#ov{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:flex-end;justify-content:center;z-index:10}
+#ov.show{display:flex}
+#sh{background:var(--card);width:100%;max-width:640px;max-height:92dvh;overflow-y:auto;border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
+#sh.full{height:92dvh}
+.sh-h{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.sh-h h2{flex:1;margin:0;font-size:1.25em}
+.sh-h h2 small{display:block;font-weight:400;color:var(--mute);font-size:.7em}
+.brands{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.bch{min-height:48px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-weight:600}
+.bch.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.kp4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.kp4 button{min-height:58px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:1.35em;font-weight:700}
+.kp4 button:active{background:var(--acc2)}
+.kp4 .op{background:var(--acc2);color:var(--acc)}
+.kp4 .qk{font-size:.8em;color:var(--acc)}
+.pex{font-size:.45em;font-weight:600;color:var(--mute);min-height:1.3em;word-break:break-all}
+.hint{font-size:.8em;color:var(--mute);text-align:center;margin-top:8px}
+.rd{min-width:54px;color:var(--warn);font-weight:700;border-left:1px solid var(--line)}
+.rd.ok{background:var(--warn);color:#fff}
+[hidden]{display:none!important}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.chip{min-height:62px;border-radius:12px;background:var(--acc2);border:1px solid #cfe4d6;font-weight:700;font-size:1.05em}
+.chip:active{background:var(--acc);color:#fff}
+.chip.cur{outline:3px solid var(--acc)}
+.slab{margin:16px 0 4px;font-size:.85em;color:var(--mute);text-align:center}
+.slide{display:flex;align-items:center;gap:10px}
+input[type=range]{flex:1;height:48px;accent-color:var(--acc)}
+.row2{display:flex;gap:8px;margin-top:12px}
+.row2>*{flex:1}
+.pdisp{font-size:2em;font-weight:800;text-align:center;padding:12px;background:var(--bg);border-radius:12px;margin-bottom:10px}
+.r{display:flex;border-bottom:1px solid var(--line)}
+.rq{flex:1;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 6px;text-align:left;min-height:58px}
+.rn small{color:var(--mute)}
+.rp{min-width:80px;padding:0 8px;color:var(--acc);font-weight:700;border-left:1px solid var(--line)}
+.tot{display:flex;justify-content:space-between;padding:12px 6px;font-size:1.15em}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.empty{color:var(--mute);text-align:center;padding:24px 0}
+.hr{display:flex;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.hi{flex:1;text-align:left;min-height:52px}
+.hi small{display:block;color:var(--mute)}
+.tg{display:flex;align-items:center;gap:10px;min-height:52px}
+.tg input{width:26px;height:26px;accent-color:var(--acc)}
+.fl{display:block;margin-top:12px;font-size:.9em;color:var(--mute)}
+.fl input,.fl textarea{display:block;width:100%;margin-top:6px;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;color:var(--ink);user-select:text;-webkit-user-select:text;background:#fff}
+.fl textarea{font-family:ui-monospace,Menlo,monospace;font-size:14px}
+#toast{position:fixed;top:12px;left:50%;transform:translate(-50%,-90px);background:#222;color:#fff;padding:10px 18px;border-radius:999px;transition:transform .2s;z-index:20;pointer-events:none}
+#toast.show{transform:translate(-50%,0)}
+#print{display:none}
+@media print{
+  body{display:block;height:auto;overflow:visible;background:#fff}
+  body>*:not(#print){display:none!important}
+  #print{display:block;font-size:14px}
+  #print table{width:100%;border-collapse:collapse}
+  #print th,#print td{border:1px solid #999;padding:6px;text-align:left}
+}
+</style>
+</head>
+<body>
+<header>
+  <button class="t" id="ttl"></button>
+  <button class="hb" id="histBtn">History</button>
+  <button class="hb" id="setBtn" aria-label="Settings">⚙</button>
+</header>
+<nav id="cats"></nav>
+<main id="items"></main>
+<footer id="bar"><div id="last"></div><button class="sbtn" id="undoBtn" hidden>↶ Undo</button><button class="pbtn" id="viewBtn">View order</button></footer>
+<div id="ov"><div id="sh"></div></div>
+<div id="toast"></div>
+<div id="print"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ---- Default item list. Edit here, or from ⚙ Settings inside the app.
+   Format:  # Category      then   Name | Hindi name | unit | Brand1, Brand2 (brands optional)
+   unit: wt (g/kg), vol (ml/L), pkt (packets), pc (pieces) ---- */
+const DEFAULT_ITEMS = `# Atta-Chawal
+Atta | आटा | wt | Aashirvaad, Fortune, Pillsbury, Loose
+Chawal | चावल | wt
+Basmati | बासमती | wt
+Maida | मैदा | wt
+Suji | सूजी | wt
+Besan | बेसन | wt
+Poha | पोहा | wt
+Daliya | दलिया | wt
+# Dal
+Moong dal | मूंग दाल | wt
+Arhar / Toor | अरहर दाल | wt
+Masoor | मसूर दाल | wt
+Chana dal | चना दाल | wt
+Urad | उड़द दाल | wt
+Rajma | राजमा | wt
+Kabuli chana | काबुली चना | wt
+Kala chana | काला चना | wt
+# Tel-Ghee
+Sarso tel | सरसों तेल | vol | Fortune, Patanjali, Engine, Dhara
+Refined | रिफाइंड | vol | Fortune, Saffola, Dhara
+Desi ghee | देसी घी | vol | Amul, Patanjali, Mother Dairy
+Dalda | डालडा | pkt
+Butter | मक्खन | pkt
+# Cheeni-Namak-Chai
+Cheeni | चीनी | wt
+Namak | नमक | pkt | Tata, Aashirvaad, Catch
+Gud | गुड़ | wt
+Chai patti | चाय पत्ती | wt | Tata, Red Label, Taj Mahal, Wagh Bakri
+Coffee | कॉफ़ी | pkt
+# Masala
+Haldi | हल्दी | wt
+Lal mirch | लाल मिर्च | wt
+Dhaniya | धनिया | wt
+Jeera | जीरा | wt
+Rai | राई | wt
+Ajwain | अजवाइन | wt
+Kali mirch | काली मिर्च | wt
+Garam masala | गरम मसाला | pkt
+Hing | हींग | pkt
+# Doodh-Bread
+Doodh | दूध | pkt | Amul, Mother Dairy, Local
+Dahi | दही | pkt
+Paneer | पनीर | wt
+Bread | ब्रेड | pkt
+Anda | अंडा | pc
+# Snacks
+Biscuit | बिस्कुट | pkt | Parle-G, Marie, Good Day, Bourbon
+Namkeen | नमकीन | pkt
+Noodles | नूडल्स | pkt | Maggi, Yippee
+Chips | चिप्स | pkt
+Cold drink | कोल्ड ड्रिंक | pc
+# Ghar-Safai
+Nahane ka sabun | साबुन | pc | Lux, Lifebuoy, Dettol, Santoor
+Kapde ka sabun | कपड़े का साबुन | pc | Rin, Wheel, Nirma, Ghadi
+Surf / Detergent | सर्फ़ | pkt | Surf Excel, Tide, Ariel, Wheel, Ghadi
+Vim bar | बर्तन साबुन | pc
+Toothpaste | टूथपेस्ट | pc | Colgate, Pepsodent, Dabur Red, Close-up
+Shampoo | शैम्पू | pc | Clinic Plus, Sunsilk, Head & Shoulders
+Agarbatti | अगरबत्ती | pkt
+Machis | माचिस | pc
+Mombatti | मोमबत्ती | pc
+# Other
+Other item | अन्य | pc`;
+
+function mk(r){const o=[];for(const [a,b,s] of r)for(let x=a;x<=b;x+=s)o.push(x);return o}
+const UNITS={
+  wt:{pre:[50,100,250,500,1000,2000,5000,10000],stops:mk([[50,1000,50],[1250,2000,250],[2500,5000,500],[6000,10000,1000],[15000,50000,5000]]),def:1000},
+  vol:{pre:[100,200,250,500,1000,2000,5000,15000],stops:mk([[50,1000,50],[1500,5000,500],[6000,10000,1000],[15000,30000,5000]]),def:1000},
+  pkt:{pre:[1,2,3,4,5,6,10,12],stops:mk([[1,50,1]]),def:1,lbl:'pkt'},
+  pc:{pre:[1,2,3,4,5,6,10,12],stops:mk([[1,100,1]]),def:1,lbl:'pc'}
+};
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const t3=x=>String(+x.toFixed(3));
+function fmtQ(u,q){
+  if(u==='wt')return q>=1000?t3(q/1000)+' kg':q+' g';
+  if(u==='vol')return q>=1000?t3(q/1000)+' L':q+' ml';
+  return q+' '+(UNITS[u]||UNITS.pkt).lbl;
+}
+const ls={
+  get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+const fmtDate=ts=>new Date(ts).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+
+function parse(text){
+  const cats=[];let cur=null;
+  for(let line of String(text).split(/\r?\n/)){
+    line=line.trim();
+    if(!line||line.startsWith('//'))continue;
+    if(line.startsWith('#')){cur={name:line.replace(/^#+/,'').trim()||'Items',items:[]};cats.push(cur);continue}
+    const p=line.split('|').map(s=>s.trim());
+    if(!p[0])continue;
+    let u=(p[2]||'pkt').toLowerCase();if(!UNITS[u])u='pkt';
+    if(!cur){cur={name:'Items',items:[]};cats.push(cur)}
+    cur.items.push({n:p[0],h:p[1]||'',u,b:(p[3]||'').split(',').map(s=>s.trim()).filter(Boolean)});
+  }
+  return cats.filter(c=>c.items.length);
+}
+
+/* ---- state ---- */
+let settings=Object.assign({askPrice:false,large:false,shop:''},ls.get('ko_set',{}));
+let itemsText=ls.get('ko_items',null)||DEFAULT_ITEMS;
+let cats=parse(itemsText);
+if(!cats.length){itemsText=DEFAULT_ITEMS;cats=parse(DEFAULT_ITEMS)}
+let freq=ls.get('ko_freq',{})||{};
+let hist=ls.get('ko_hist',[])||[];
+let order=ls.get('ko_order',null);
+if(!order||!Array.isArray(order.lines))order=newOrder();
+let curCat=ls.get('ko_cat',null);
+let vc=[];
+let lastMsg='';
+let undoStack=[];
+
+function newOrder(){const no=(+ls.get('ko_no',0)||0)+1;ls.set('ko_no',no);return{no,at:Date.now(),lines:[]}}
+function save(){ls.set('ko_order',order);ls.set('ko_hist',hist);ls.set('ko_freq',freq)}
+const total=o=>Math.round(o.lines.reduce((s,l)=>s+(l.p||0),0)*100)/100;
+const fmtP=x=>String(+(+x).toFixed(2));
+const unpriced=o=>o.lines.filter(l=>l.p==null).length;
+
+function viewCats(){
+  const all=cats.flatMap(c=>c.items);
+  const top=all.filter(i=>freq[i.n]).sort((a,b)=>freq[b.n]-freq[a.n]).slice(0,18);
+  const v=cats.slice();
+  if(top.length)v.unshift({name:'★ Frequent',items:top});
+  return v;
+}
+
+/* ---- main screen ---- */
+function render(){
+  document.body.classList.toggle('large',!!settings.large);
+  vc=viewCats();
+  let ci=vc.findIndex(c=>c.name===curCat);
+  if(ci<0){ci=0;curCat=vc[0]&&vc[0].name}
+  $('#cats').innerHTML=vc.map((c,i)=>`<button class="cat${i===ci?' on':''}" data-ci="${i}">${esc(c.name)}</button>`).join('');
+  const c=vc[ci];
+  $('#items').innerHTML=c?c.items.map((it,i)=>{
+    const ls_=order.lines.filter(x=>x.n===it.n&&x.u===it.u);
+    const badge=ls_.length>1?ls_.length+' brands':ls_.length?fmtQ(ls_[0].u,ls_[0].q):'';
+    return `<button class="it" data-ii="${i}">${badge?`<i class="in">${esc(badge)}</i>`:''}<b>${esc(it.n)}</b>${it.h?`<span>${esc(it.h)}</span>`:''}</button>`;
+  }).join(''):'<p class="empty">No items. Add items in ⚙ Settings.</p>';
+  const n=order.lines.length,tt=total(order);
+  $('#ttl').innerHTML=`Order #${order.no}<small>${n} item${n===1?'':'s'}${tt?' · ₹'+tt:''}</small>`;
+  $('#last').innerHTML=lastMsg||'Category → item → quantity';
+  $('#viewBtn').textContent=`View order (${n})`;
+  $('#undoBtn').hidden=!undoStack.length;
+}
+
+$('#cats').addEventListener('click',e=>{
+  const b=e.target.closest('[data-ci]');if(!b)return;
+  curCat=vc[+b.dataset.ci].name;ls.set('ko_cat',curCat);render();$('#items').scrollTop=0;
+});
+$('#items').addEventListener('click',e=>{
+  const b=e.target.closest('[data-ii]');if(!b)return;
+  const c=vc.find(c=>c.name===curCat)||vc[0];
+  openQty(c.items[+b.dataset.ii],null);
+});
+$('#viewBtn').addEventListener('click',()=>openOrder());
+$('#undoBtn').addEventListener('click',()=>{
+  const a=undoStack.pop();if(!a)return;
+  const i=order.lines.indexOf(a.line);
+  if(i>=0){if(a.isNew)order.lines.splice(i,1);else a.line.q=Math.max(0,a.line.q-a.q)}
+  if(freq[a.n])freq[a.n]--;
+  lastMsg='↶ Removed '+esc(a.n)+' '+esc(fmtQ(a.line.u,a.q));
+  save();render();
+});
+$('#ttl').addEventListener('click',()=>openOrder());
+$('#histBtn').addEventListener('click',()=>openHistory());
+$('#setBtn').addEventListener('click',()=>openSettings());
+
+/* ---- bottom sheet ---- */
+const ov=$('#ov'),sh=$('#sh');let ctx=null;
+function show(html,c,full){
+  sh.innerHTML=html;sh.className=full?'full':'';ctx=c||{};
+  if(!ov.classList.contains('show')){ov.classList.add('show');try{history.pushState({ko:1},'')}catch(e){}}
+  sh.scrollTop=0;
+}
+function hide(){ov.classList.remove('show');ctx=null;sh.innerHTML=''}
+function close(){if(history.state&&history.state.ko){history.back()}else hide()}
+window.addEventListener('popstate',()=>{if(ov.classList.contains('show'))hide()});
+ov.addEventListener('click',e=>{if(e.target===ov)close()});
+sh.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b||!ctx)return;
+  const a=b.dataset.a;if(a==='close')return close();
+  if(ctx[a])ctx[a](b,e);
+});
+sh.addEventListener('input',e=>{if(ctx&&ctx.input)ctx.input(e.target)});
+
+const nm=l=>l.n+(l.b?' ['+l.b+']':'');
+function findItem(n,u){for(const c of cats)for(const i of c.items)if(i.n===n&&i.u===u)return i;return null}
+function nearest(arr,v){let b=0;for(let i=0;i<arr.length;i++)if(Math.abs(arr[i]-v)<Math.abs(arr[b]-v))b=i;return b}
+
+/* ---- quantity picker (tap a chip = added) ---- */
+function openQty(item,li){
+  const U=UNITS[item.u]||UNITS.pkt,st=U.stops;
+  const editing=li!=null,line=editing?order.lines[li]:null;
+  let si=nearest(st,editing?line.q:U.def);
+  const brands=(item.b||[]).slice();
+  if(editing&&line.b&&!brands.includes(line.b))brands.push(line.b);
+  let br=editing?(line.b||''):'';
+  const upd=()=>{$('#addB').textContent=(editing?'Set ':'Add ')+fmtQ(item.u,st[si])};
+  show(`<div class="sh-h"><h2>${esc(item.n)}${item.h?`<small>${esc(item.h)}</small>`:''}</h2><button class="sbtn" data-a="close" aria-label="Close">✕</button></div>
+  ${brands.length?`<div class="brands"><button class="bch${br?'':' on'}" data-a="brand" data-b="">Any</button>${brands.map(x=>`<button class="bch${x===br?' on':''}" data-a="brand" data-b="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}
+  <div class="chips">${U.pre.map(q=>`<button class="chip${editing&&q===line.q?' cur':''}" data-a="pick" data-q="${q}">${fmtQ(item.u,q)}</button>`).join('')}</div>
+  <div class="slab">or slide / tap − + for another amount</div>
+  <div class="slide"><button class="sbtn big" data-a="dec">−</button><input id="rg" type="range" min="0" max="${st.length-1}" step="1" value="${si}"><button class="sbtn big" data-a="inc">+</button></div>
+  <button class="pbtn wide" data-a="add" id="addB"></button>
+  ${editing?`<div class="row2"><button class="sbtn" data-a="price">₹ ${line.p!=null?fmtP(line.p):'Add price'}</button><button class="sbtn danger" data-a="del">Remove</button></div>`:''}`,{
+    pick:b=>commit(+b.dataset.q),
+    brand:b=>{br=b.dataset.b;sh.querySelectorAll('.bch').forEach(x=>x.classList.toggle('on',x===b))},
+    dec:()=>{si=Math.max(0,si-1);$('#rg').value=si;upd()},
+    inc:()=>{si=Math.min(st.length-1,si+1);$('#rg').value=si;upd()},
+    input:el=>{if(el.id==='rg'){si=+el.value;upd()}},
+    add:()=>commit(st[si]),
+    price:()=>openPrice(li,true),
+    del:b=>{
+      if(b.dataset.ok){order.lines.splice(li,1);save();render();openOrder()}
+      else{b.dataset.ok=1;b.textContent='Tap again to remove'}
+    }
+  });
+  upd();
+
+  function commit(q){
+    if(editing){line.q=q;line.b=br||undefined;save();render();return openOrder()}
+    let idx=order.lines.findIndex(l=>l.n===item.n&&l.u===item.u&&(l.b||'')===br);
+    if(idx>=0){
+      const l=order.lines[idx];l.q+=q;undoStack.push({line:l,q,isNew:false,n:item.n});
+      lastMsg=`<b>${esc(nm(l))}</b> +${esc(fmtQ(item.u,q))} → ${esc(fmtQ(l.u,l.q))}`;
+    }else{
+      order.lines.push({n:item.n,h:item.h,u:item.u,q,p:null,b:br||undefined});idx=order.lines.length-1;undoStack.push({line:order.lines[idx],q,isNew:true,n:item.n});
+      lastMsg=`✓ <b>${esc(nm(order.lines[idx]))}</b> ${esc(fmtQ(item.u,q))}`;
+    }
+    freq[item.n]=(freq[item.n]||0)+1;
+    try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}
+    save();render();
+    if(settings.askPrice)openPrice(idx,false);else close();
+  }
+}
+
+/* ---- price entry with calculator ---- */
+function calc(ex){
+  ex=ex.replace(/[÷×−+.]+$/,'');if(!ex)return null;
+  const tk=ex.match(/\d+(?:\.\d*)?|[÷×−+]/g);if(!tk)return null;
+  const st=[+tk[0]],ops=[];
+  for(let i=1;i<tk.length;i+=2){
+    const op=tk[i],n=+tk[i+1];
+    if(op==='×')st[st.length-1]*=n;
+    else if(op==='÷')st[st.length-1]=n?st[st.length-1]/n:0;
+    else{ops.push(op);st.push(n)}
+  }
+  let r=st[0];ops.forEach((o,i)=>{r=o==='+'?r+st[i+1]:r-st[i+1]});
+  return isNaN(r)?null:Math.round(r*100)/100;
+}
+function openPrice(li,fromEdit){
+  const l=order.lines[li];let ex=l.p!=null?String(l.p):'';
+  const back=()=>fromEdit?openOrder():close();
+  const qf=(l.u==='wt'||l.u==='vol')?l.q/1000:l.q;
+  const qLbl=l.u==='wt'?t3(qf)+' kg':l.u==='vol'?t3(qf)+' L':l.q+' '+(UNITS[l.u]||UNITS.pkt).lbl;
+  const keys=['7','8','9','÷','4','5','6','×','1','2','3','−','.','0','00','+','C','⌫','qty','='];
+  show(`<div class="sh-h"><h2>Price: ${esc(nm(l))}<small>${esc(fmtQ(l.u,l.q))} · total ₹ for this item</small></h2><button class="sbtn" data-a="skip">Skip</button></div>
+  <div class="pdisp"><div class="pex" id="pex"></div><div id="pd"></div></div>
+  <div class="kp4">${keys.map(k=>`<button class="${'÷×−+='.includes(k)?'op':''}${k==='qty'?' qk':''}" data-a="k" data-k="${k}">${k==='qty'?'× '+esc(qLbl):k}</button>`).join('')}</div>
+  <div class="hint">Tip: type the rate per kg / L / pc, then tap “× ${esc(qLbl)}”</div>
+  <div class="row2"><button class="sbtn" data-a="none">No price</button><button class="pbtn" data-a="ok">Done</button></div>`,{
+    k:b=>{
+      const k=b.dataset.k;
+      if(k==='C')ex='';
+      else if(k==='⌫')ex=ex.slice(0,-1);
+      else if(k==='='){const r=calc(ex);if(r!=null)ex=String(r)}
+      else if(k==='qty'){if(ex===''){toast('Type the rate first');return}ex=ex.replace(/[÷×−+.]$/,'')+'×'+t3(qf)}
+      else if('÷×−+'.includes(k)){if(ex==='')return;ex=ex.replace(/[÷×−+.]$/,'')+k}
+      else if(k==='.'){const seg=ex.split(/[÷×−+]/).pop();if(seg.includes('.'))return;ex+=seg===''?'0.':'.'}
+      else if(ex.length<40)ex+=k;
+      upd();
+    },
+    ok:()=>{l.p=calc(ex);save();render();back()},
+    none:()=>{l.p=null;save();render();back()},
+    skip:()=>back()
+  });
+  const upd=()=>{const r=calc(ex);$('#pex').textContent=/[÷×−+]/.test(ex)?ex:'';$('#pd').textContent='₹ '+(r==null?'0':fmtP(r))};
+  upd();
+}
+
+/* ---- order list ---- */
+function openOrder(){
+  const o=order,n=o.lines.length,tt=total(o),up=unpriced(o);
+  const rows=n?o.lines.map((l,i)=>`<div class="r"><button class="rq" data-a="edit" data-li="${i}"><span class="rn">${i+1}. ${esc(nm(l))}${l.h?` <small>${esc(l.h)}</small>`:''}</span><b>${esc(fmtQ(l.u,l.q))}</b></button><button class="rp" data-a="price" data-li="${i}">${l.p!=null?'₹'+fmtP(l.p):'₹ —'}</button><button class="rd" data-a="rm" data-li="${i}" aria-label="Delete">✕</button></div>`).join(''):'<p class="empty">No items yet.</p>';
+  const dis=n?'':'disabled';
+  show(`<div class="sh-h"><h2>Order #${o.no}<small>${n} items${tt&&up?` · ${up} without price`:''}</small></h2><button class="sbtn" data-a="close">✕</button></div>
+  <div class="ol">${rows}</div>
+  ${tt?`<div class="tot"><span>Total</span><b>₹ ${tt}</b></div>`:''}
+  <div class="acts">
+    <button class="pbtn" data-a="wa" ${dis}>WhatsApp</button>
+    <button class="sbtn" data-a="share" ${dis}>Share</button>
+    <button class="sbtn" data-a="copy" ${dis}>Copy</button>
+    <button class="sbtn" data-a="print" ${dis}>Print</button>
+  </div>
+  <button class="sbtn wide danger" data-a="neworder">New order</button>`,{
+    edit:b=>{const i=+b.dataset.li,l=order.lines[i],c=findItem(l.n,l.u);openQty({n:l.n,h:l.h,u:l.u,b:c?c.b:[]},i)},
+    price:b=>openPrice(+b.dataset.li,true),
+    rm:b=>{
+      if(!b.dataset.ok){b.dataset.ok=1;b.classList.add('ok');b.textContent='Del?';
+        setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.classList.remove('ok');b.textContent='✕'}},2500);return}
+      order.lines.splice(+b.dataset.li,1);save();render();openOrder();
+    },
+    wa:()=>openWA(orderText(order)),
+    share:()=>shareText(orderText(order)),
+    copy:()=>copyText(orderText(order)),
+    print:()=>printOrder(order),
+    neworder:b=>{
+      if(!b.dataset.ok){
+        b.dataset.ok=1;b.textContent='Tap again to save & start new';
+        setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='New order'}},3000);
+        return;
+      }
+      if(order.lines.length){hist.unshift(order);hist=hist.slice(0,50)}
+      else ls.set('ko_no',order.no-1);
+      order=newOrder();lastMsg='';undoStack=[];save();render();close();toast('New order started');
+    }
+  },true);
+}
+
+function orderText(o){
+  const tt=total(o),up=unpriced(o);
+  const out=[];
+  if(settings.shop)out.push(settings.shop);
+  out.push(`Order #${o.no} · ${fmtDate(o.at)}`,'');
+  o.lines.forEach((l,i)=>out.push(`${i+1}. ${nm(l)}${l.h?' ('+l.h+')':''} - ${fmtQ(l.u,l.q)}${l.p!=null?' - ₹'+fmtP(l.p):''}`));
+  if(tt)out.push('',`Total: ₹${tt}${up?` (${up} items without price)`:''}`);
+  return out.join('\n');
+}
+function openWA(t){window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')}
+function shareText(t){
+  if(navigator.share)navigator.share({text:t}).catch(()=>{});
+  else copyText(t);
+}
+function copyText(t){
+  const done=()=>toast('Copied');
+  const fallback=()=>{
+    const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');done()}catch(e){toast('Copy failed')}
+    ta.remove();
+  };
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,fallback);
+  else fallback();
+}
+function printOrder(o){
+  const tt=total(o);
+  $('#print').innerHTML=`${settings.shop?`<h2>${esc(settings.shop)}</h2>`:''}<h3>Order #${o.no} · ${esc(fmtDate(o.at))}</h3>
+  <table><thead><tr><th>#</th><th>Item</th><th>Qty</th><th>₹</th><th>Packed ✓</th></tr></thead><tbody>
+  ${o.lines.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(nm(l))} ${esc(l.h)}</td><td>${esc(fmtQ(l.u,l.q))}</td><td>${l.p!=null?fmtP(l.p):''}</td><td></td></tr>`).join('')}
+  </tbody>${tt?`<tfoot><tr><td></td><td><b>Total</b></td><td></td><td><b>${tt}</b></td><td></td></tr></tfoot>`:''}</table>`;
+  window.print();
+}
+
+/* ---- history ---- */
+function openHistory(){
+  show(`<div class="sh-h"><h2>Past orders<small>${hist.length} saved on this phone</small></h2><button class="sbtn" data-a="close">✕</button></div>
+  ${hist.length?hist.map((o,i)=>`<div class="hr"><button class="hi" data-a="load" data-i="${i}"><b>#${o.no}</b> · ${esc(fmtDate(o.at))}<small>${o.lines.length} items${total(o)?' · ₹'+total(o):''} — ${esc(o.lines.slice(0,4).map(nm).join(', '))}${o.lines.length>4?'…':''}</small></button><button class="sbtn" data-a="wa" data-i="${i}">Send</button><button class="sbtn" data-a="rep" data-i="${i}">Repeat</button></div>`).join(''):'<p class="empty">No past orders yet.</p>'}`,{
+    wa:b=>openWA(orderText(hist[+b.dataset.i])),
+    load:b=>{
+      const o=hist.splice(+b.dataset.i,1)[0];
+      if(order.lines.length)hist.unshift(order);else ls.set('ko_no',Math.max(+ls.get('ko_no',0)||0,o.no));
+      order=o;lastMsg='';undoStack=[];save();render();openOrder();
+    },
+    rep:b=>{
+      const src=hist[+b.dataset.i];
+      if(order.lines.length){hist.unshift(order);hist=hist.slice(0,50)}
+      else ls.set('ko_no',order.no-1);
+      order=newOrder();order.lines=src.lines.map(l=>Object.assign({},l));
+      lastMsg='Repeated order #'+src.no;undoStack=[];save();render();openOrder();
+    }
+  },true);
+}
+
+/* ---- settings ---- */
+function openSettings(){
+  show(`<div class="sh-h"><h2>Settings</h2><button class="sbtn" data-a="close">✕</button></div>
+  <label class="tg"><input type="checkbox" id="sAsk" ${settings.askPrice?'checked':''}> Ask price after each item</label>
+  <label class="tg"><input type="checkbox" id="sLarge" ${settings.large?'checked':''}> Larger text &amp; buttons</label>
+  <label class="fl">Shop name (shown on shared / printed orders)<input id="sShop" value="${esc(settings.shop)}"></label>
+  <label class="fl">Items — one per line: <code>Name | Hindi | unit | Brand1, Brand2</code><br>unit = wt (g/kg), vol (ml/L), pkt, pc · brands optional · <code># Category</code> starts a group
+  <textarea id="sItems" rows="14" spellcheck="false">${esc(itemsText)}</textarea></label>
+  <div class="row2"><button class="sbtn danger" data-a="reset">Reset item list</button><button class="pbtn" data-a="save">Save</button></div>`,{
+    input:el=>{
+      if(el.id==='sAsk'){settings.askPrice=el.checked;ls.set('ko_set',settings)}
+      if(el.id==='sLarge'){settings.large=el.checked;ls.set('ko_set',settings);render()}
+    },
+    save:()=>{
+      settings.shop=$('#sShop').value.trim();ls.set('ko_set',settings);
+      const txt=$('#sItems').value,pc=parse(txt);
+      if(!pc.length){toast('Item list is empty');return}
+      itemsText=txt;cats=pc;ls.set('ko_items',txt);render();close();toast('Saved');
+    },
+    reset:b=>{
+      if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Tap again to reset';return}
+      $('#sItems').value=DEFAULT_ITEMS;delete b.dataset.ok;b.textContent='Reset item list';toast('Default list loaded — tap Save');
+    }
+  },true);
+}
+
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),1600)}
+
+render();
+})();
+</script>
+</body>
+</html>

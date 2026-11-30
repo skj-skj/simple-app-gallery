@@ -34,6 +34,11 @@ const APPS = [
     title: "Peer2Peer Couple Games",
     description: "Peer2Peer Couple Games",
     tags: ["p2p", "peerjs", "games", "multiplayer"]
+  }, {
+    dir: "apps/simple-web-pos",
+    title: "simpleWebPOS",
+    description: "Simple web POS / kirana order pad for quick billing",
+    tags: ["pos", "billing", "kirana", "order", "shop", "invoice"]
   }
   
 
