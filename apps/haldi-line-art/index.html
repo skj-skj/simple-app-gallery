@@ -1368,7 +1368,7 @@ function imgPoint(e) {
 }
 vp.addEventListener("pointerdown", e => {
   if (!S.workW || (e.pointerType === "mouse" && e.button !== 0)) return;
-  if (e.target.closest(".hud")) return;
+  if (e.target.closest(".hud, .cropbar")) return; // buttons on top of the photo are not drawing taps
   vp.setPointerCapture(e.pointerId);
   pts.set(e.pointerId, vpPoint(e));
   if (pts.size === 1) {
