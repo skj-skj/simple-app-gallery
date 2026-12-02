@@ -39,6 +39,11 @@ const APPS = [
     title: "simpleWebPOS",
     description: "Simple web POS / kirana order pad for quick billing",
     tags: ["pos", "billing", "kirana", "order", "shop", "invoice"]
+  }, {
+    dir: "apps/haldi-line-art",
+    title: "Haldi Line Art",
+    description: "Convert a photo into clean outline line art for haldi & baking soda portraits",
+    tags: ["image", "line-art", "sketch", "stencil", "haldi", "wedding", "outline"]
   }
   
 

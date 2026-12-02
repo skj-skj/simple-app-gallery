@@ -1,0 +1,1674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Haldi Line Art – photo to outline</title>
+<meta name="description" content="Convert a photo into clean black-and-white outline line art for haldi and baking soda portraits. Runs entirely in your browser.">
+<meta name="theme-color" content="#E3A21A">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23E3A21A'/%3E%3Cpath d='M18 44c4-14 10-22 16-22s8 6 4 10-10 2-8-4 10-10 16-6' fill='none' stroke='%238B2A12' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  :root {
+    --bg: #faf8f3;
+    --card: #ffffff;
+    --line: #e8e3d7;
+    --ink: #1f1b16;
+    --muted: #7a7266;
+    --haldi: #E3A21A;
+    --haldi-soft: #fbf1d9;
+    --red: #8B2A12;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(0,0,0,.04), 0 6px 20px rgba(60,40,0,.05);
+  }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    padding: 12px 12px calc(32px + env(safe-area-inset-bottom));
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; }
+  h1 { font-size: 1.35rem; margin: 0; letter-spacing: -.01em; }
+  h2 { font-size: 1rem; margin: 0 0 10px; }
+  p { margin: 0; }
+  .muted { color: var(--muted); font-size: .9rem; }
+  button, select, input { font: inherit; color: inherit; }
+
+  /* ---------- header ---------- */
+  .top { display: flex; align-items: center; gap: 12px; margin: 4px 0 14px; }
+  .top svg { flex: none; width: 44px; height: 44px; }
+  .top .grow { flex: 1; min-width: 0; }
+  .top .muted { font-size: .85rem; }
+
+  /* ---------- buttons & inputs ---------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 44px; padding: 0 14px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--card); cursor: pointer;
+    font-weight: 600; font-size: .92rem; user-select: none; -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+  .btn:hover { border-color: #d6cdb8; }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: .4; cursor: default; transform: none; }
+  .btn.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .btn.haldi { background: var(--haldi); border-color: #c98b0f; color: #3b2300; }
+  .btn.small { min-height: 40px; padding: 0 10px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card); }
+  .seg button { min-height: 44px; min-width: 64px; padding: 0 12px; border: 0; background: none; cursor: pointer; font-weight: 600; font-size: .9rem; touch-action: manipulation; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  select, input[type=number] {
+    min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: #fff;
+    padding: 0 10px; width: 100%;
+  }
+  input[type=number] { width: 100%; }
+  input[type=range] { width: 100%; height: 32px; accent-color: var(--red); touch-action: pan-y; }
+  input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--red); flex: none; }
+  label.check { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+
+  /* ---------- empty / drop state ---------- */
+  .drop {
+    border: 2px dashed #dccfa9; border-radius: var(--radius); background: var(--haldi-soft);
+    padding: 40px 16px; text-align: center; display: grid; gap: 12px; justify-items: center;
+  }
+  body.dragging .drop, body.dragging .viewport { outline: 3px solid var(--haldi); outline-offset: 2px; }
+
+  /* ---------- previews ---------- */
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .bar .grow { flex: 1; }
+  .previews { display: grid; gap: 12px; grid-template-columns: 1fr; }
+  @media (min-width: 900px) { .previews { grid-template-columns: 1fr 1fr; } }
+  .pane { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; box-shadow: var(--shadow); min-width: 0; }
+  .pane figcaption { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: .9rem; margin: 0 2px 8px; }
+  .frame, .viewport {
+    position: relative; overflow: hidden; border-radius: 10px; height: 320px;
+    background: #f2efe7 repeating-conic-gradient(#ece7db 0 25%, transparent 0 50%) 0 0 / 20px 20px;
+  }
+  .frame canvas { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  .viewport { touch-action: none; cursor: grab; }
+  .viewport.draw { cursor: crosshair; }
+  .stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #cmp { pointer-events: none; }
+  #cmpLine { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.35); pointer-events: none; display: none; }
+  .hud { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 6px; align-items: center; }
+  .hud span, .hud button { background: rgba(255,255,255,.92); border: 1px solid var(--line); border-radius: 8px; font-size: .8rem; font-weight: 600; padding: 6px 8px; }
+  .hud button { min-height: 36px; cursor: pointer; }
+  .busy { font-size: .78rem; color: var(--muted); font-weight: 500; }
+  .tools { display: grid; gap: 10px; margin-top: 10px; }
+  .tools .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .tools .row .grow { flex: 1 1 160px; min-width: 140px; }
+
+  /* ---------- cards & controls ---------- */
+  .cards { display: grid; gap: 12px; margin-top: 12px; grid-template-columns: 1fr; }
+  @media (min-width: 900px) { .cards { grid-template-columns: 1.2fr 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); min-width: 0; }
+  .field { display: grid; gap: 2px; margin-bottom: 8px; }
+  .field .lab { display: flex; justify-content: space-between; font-size: .9rem; font-weight: 600; }
+  .field .lab output { font-variant-numeric: tabular-nums; color: var(--red); font-weight: 700; }
+  .field.off { opacity: .45; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .stack { display: grid; gap: 10px; }
+  .sub { font-size: .8rem; font-weight: 600; color: var(--muted); margin-bottom: 2px; display: block; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
+  .note { background: var(--haldi-soft); border-radius: 10px; padding: 10px 12px; font-size: .88rem; }
+  details.how { margin-top: 12px; }
+  details.how summary { cursor: pointer; font-weight: 700; min-height: 32px; display: flex; align-items: center; }
+  details.how ol { margin: 10px 0 0; padding-left: 22px; }
+  details.how li { margin-bottom: 6px; }
+
+  /* ---------- overlay while exporting ---------- */
+  #veil { position: fixed; inset: 0; background: rgba(250,248,243,.8); display: none; place-items: center; z-index: 50; font-weight: 600; }
+  #veil.on { display: grid; }
+
+  /* ---------- export ---------- */
+  #frame, #frameBg { position: absolute; display: none; pointer-events: none; }
+  #frameBg { background: #fff; }
+  #frame { outline: 2px dashed var(--red); box-shadow: 0 0 0 9999px rgba(250,248,243,.6); }
+  .err { color: #b42318; font-weight: 600; font-size: .9rem; }
+  .warn { background: #fff4e5; border: 1px solid #f3c98b; border-radius: 10px; padding: 10px 12px; font-size: .88rem; }
+  .warn label.check { min-height: 40px; }
+  input[type=radio] { width: 20px; height: 20px; accent-color: var(--red); flex: none; }
+  .summary { font-weight: 700; font-size: 1rem; }
+  #layoutCanvas { width: 100%; border-radius: 10px; display: block; touch-action: none; }
+  .btnrow { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btnrow .btn { flex: 1 1 140px; }
+  #pageList { display: grid; gap: 8px; }
+  .pitem { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 6px; }
+  .pitem span { flex: 1; font-size: .82rem; word-break: break-all; }
+  .thumb { width: 64px; height: auto; border: 1px solid var(--line); background: #fff; flex: none; }
+
+  /* ---------- printing: only the rendered pages ---------- */
+  #printArea { display: none; }
+  @media print {
+    html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+    body > *:not(#printArea) { display: none !important; }
+    #printArea { display: block; }
+    #printArea img { display: block; max-width: none; break-after: page; page-break-after: always; }
+    #printArea img:last-child { break-after: auto; page-break-after: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#E3A21A"/><path d="M18 44c4-14 10-22 16-22s8 6 4 10-10 2-8-4 10-10 16-6" fill="none" stroke="#8B2A12" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div class="grow">
+      <h1>Haldi Line Art</h1>
+      <p class="muted">Photo → clean outline to print &amp; trace with baking soda over turmeric. Nothing is uploaded.</p>
+    </div>
+  </header>
+
+  <!-- Empty state: pick or drop a photo -->
+  <section id="empty" class="drop">
+    <p><strong>Drop a portrait photo here</strong></p>
+    <label class="btn primary">Choose photo<input id="file" type="file" accept="image/*" hidden></label>
+    <p class="muted">Front-facing, well-lit photos work best. Processing happens on your device.</p>
+  </section>
+
+  <main id="app" hidden>
+    <div class="bar">
+      <label class="btn">Change photo<input id="file2" type="file" accept="image/*" hidden></label>
+      <span class="muted grow" id="info"></span>
+    </div>
+
+    <section class="previews">
+      <figure class="pane">
+        <figcaption>Original</figcaption>
+        <div class="frame" id="origFrame"><canvas id="origCanvas"></canvas></div>
+      </figure>
+
+      <figure class="pane">
+        <figcaption>Line art <span class="busy" id="busy"></span></figcaption>
+        <div class="viewport" id="vp">
+          <div class="stage" id="stage">
+            <div id="frameBg"></div>
+            <canvas id="view"></canvas>
+            <canvas id="cmp"></canvas>
+            <div id="cmpLine"></div>
+            <div id="frame"></div>
+          </div>
+          <div class="hud"><span id="zoomLbl">100%</span><button id="zoomFit" type="button">Fit</button></div>
+        </div>
+        <div class="tools">
+          <div class="row">
+            <div class="seg" role="group" aria-label="Tool">
+              <button type="button" data-tool="move" aria-pressed="true">Move</button>
+              <button type="button" data-tool="pen" aria-pressed="false">Pen</button>
+              <button type="button" data-tool="eraser" aria-pressed="false">Eraser</button>
+            </div>
+            <div class="seg" role="group" aria-label="History">
+              <button type="button" id="undo" disabled title="Undo (Ctrl+Z)">↶ Undo</button>
+              <button type="button" id="redo" disabled title="Redo (Ctrl+Y)">↷ Redo</button>
+            </div>
+            <button type="button" class="btn small" id="clearEdits">Clear edits</button>
+          </div>
+          <div class="row">
+            <div class="field grow" style="margin:0">
+              <div class="lab"><span>Brush size</span><output id="brushOut">12 px</output></div>
+              <input type="range" id="brush" min="2" max="60" step="1" value="12">
+            </div>
+            <div class="field grow" style="margin:0">
+              <div class="lab"><span>Compare with original</span><output id="cmpOut">0%</output></div>
+              <input type="range" id="cmpRange" min="0" max="100" step="1" value="0">
+            </div>
+          </div>
+          <div class="row">
+            <label class="check"><input type="checkbox" id="haldi"> Haldi preview (turmeric + red lines)</label>
+            <label class="check"><input type="checkbox" id="showFrame" checked> Show canvas frame</label>
+          </div>
+          <p class="muted">Two fingers (or mouse wheel) zoom &amp; pan. Pen/Eraser edits stay when you change sliders.</p>
+        </div>
+      </figure>
+    </section>
+
+    <section class="cards">
+      <div class="card">
+        <h2>Adjust</h2>
+        <div class="grid2">
+          <div><span class="sub">Preset</span>
+            <select id="preset">
+              <option value="clean">Portrait – clean</option>
+              <option value="detailed">Portrait – detailed</option>
+              <option value="bold">Bold stencil</option>
+              <option value="custom" disabled>Custom</option>
+            </select>
+          </div>
+          <div><span class="sub">Method</span>
+            <select id="mode">
+              <option value="xdog">XDoG (smooth outlines)</option>
+              <option value="sobel">Sobel (simple)</option>
+            </select>
+          </div>
+        </div>
+        <div id="sliders" style="margin-top:12px"></div>
+        <label class="check"><input type="checkbox" id="fill"> Fill dark areas (beard, hair, dark clothes)</label>
+        <div id="fillSlider"></div>
+        <button type="button" class="btn" id="reset">Reset to default</button>
+      </div>
+
+      <div class="card">
+        <h2>Print at true size</h2>
+        <div class="stack">
+          <div><span class="sub">Canvas size</span>
+            <select id="canvasPreset">
+              <option value="custom">Custom</option>
+              <option value="15x20">15 × 20 cm</option>
+              <option value="20x25">20 × 25 cm</option>
+              <option value="30x40" selected>30 × 40 cm</option>
+              <option value="45x60">45 × 60 cm</option>
+              <option value="60x90">60 × 90 cm</option>
+              <option value="A4">A4 (21 × 29.7 cm)</option>
+              <option value="A3">A3 (29.7 × 42 cm)</option>
+              <option value="A2">A2 (42 × 59.4 cm)</option>
+            </select>
+          </div>
+          <div class="grid3" style="grid-template-columns: 1fr 1fr auto auto; align-items: end">
+            <div><span class="sub">Width</span><input type="number" id="cw" inputmode="decimal" min="0" step="0.1" value="30"></div>
+            <div><span class="sub">Height</span><input type="number" id="ch" inputmode="decimal" min="0" step="0.1" value="40"></div>
+            <div><span class="sub">Unit</span><select id="unit"><option value="cm">cm</option><option value="in">in</option></select></div>
+            <button type="button" class="btn" id="swapWH" title="Swap width and height">⇄</button>
+          </div>
+          <div>
+            <span class="sub">Photo on canvas</span>
+            <div class="seg" role="group" aria-label="Fit mode">
+              <button type="button" data-fit="fit" aria-pressed="true">Fit (white borders)</button>
+              <button type="button" data-fit="fill" aria-pressed="false">Fill (crop)</button>
+            </div>
+            <p class="muted" id="fitHint" hidden>Drag the preview below to choose the crop.</p>
+          </div>
+          <label class="check"><input type="checkbox" id="mirror"> Mirror horizontally (all pages &amp; downloads)</label>
+          <div class="grid2">
+            <div><span class="sub">Page orientation</span>
+              <select id="orient"><option value="auto">Auto (fewest pages)</option><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select>
+            </div>
+            <div><span class="sub">Export DPI</span>
+              <select id="dpi"><option value="150">150</option><option value="200" selected>200</option><option value="300">300</option></select>
+            </div>
+            <div><span class="sub">Printer margin (mm)</span><input type="number" id="margin" inputmode="decimal" min="0" max="40" step="0.5" value="8"></div>
+            <div><span class="sub">Tile overlap (mm)</span><input type="number" id="overlap" inputmode="decimal" min="0" max="50" step="1" value="10"></div>
+          </div>
+          <p class="err" id="exErr" hidden></p>
+          <div class="warn" id="caseB" hidden>
+            <strong>Canvas slightly larger than printable area.</strong>
+            <label class="check"><input type="radio" name="caseB" value="shrink" id="cbShrink"> Shrink margin to 3 mm (if your printer supports it) → 1 page</label>
+            <label class="check"><input type="radio" name="caseB" value="tile" checked> Split into tiles</label>
+            <p class="muted" id="cbNote"></p>
+          </div>
+          <label class="check" id="copiesRow" hidden><input type="checkbox" id="copies"> Multiple copies per sheet (<span id="copiesN"></span>)</label>
+          <p class="summary" id="exSummary"></p>
+          <p class="warn" id="exWarn" hidden></p>
+          <canvas id="layoutCanvas"></canvas>
+          <div class="btnrow">
+            <button type="button" class="btn primary" id="zipBtn">Download ZIP</button>
+            <button type="button" class="btn" id="listBtn">Pages one by one</button>
+            <button type="button" class="btn haldi" id="printBtn">Print all…</button>
+          </div>
+          <p class="muted">Print at <strong>100% / Actual size</strong> with margins <strong>None</strong> — never “Fit to page”. Check the 5 cm scale bar with a ruler.</p>
+          <div id="pageList"></div>
+          <hr style="margin:4px 0">
+          <button type="button" class="btn" id="download">Download plain PNG (photo resolution, no pages)</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <details class="card how" id="how">
+    <summary>How to use for haldi art</summary>
+    <ol>
+      <li>Paint the canvas with a turmeric (haldi) paste base and let it dry fully.</li>
+      <li>Enter your canvas size under <em>Print at true size</em> and print the pages at 100% / Actual size. Big canvases are split into A4 tiles: tape them together using the assembly guide.</li>
+      <li>Transfer the outline with graphite or carbon paper, or by projection. Use <em>Mirror</em> if your transfer method flips the image.</li>
+      <li>Trace the lines with a fine brush dipped in baking soda water — it turns the turmeric reddish-brown.</li>
+      <li>Use a front-facing, well-lit photo; fewer thick lines work better than many thin ones.</li>
+    </ol>
+  </details>
+</div>
+
+<div id="veil">Working…</div>
+<div id="printArea"></div>
+<style id="pageStyle"></style>
+
+<script>
+"use strict";
+
+// ---------- Line-art pipeline (pure functions, no DOM) ----------
+// All pixel sizes in params are defined for an image whose long side is 1200 px.
+// `unit` = (long side / 1200) rescales them so preview and full-size export match.
+
+const REF_LONG = 1200;
+
+/** Detail slider (1–10) → Gaussian sigma in reference pixels. More detail = smaller sigma. */
+function sigmaFromDetail(d) { return 0.6 + (10 - d) * 0.42; }
+
+// Step 2: grayscale + auto-levels + contrast/brightness → Float32 in [0,1]
+function toGray(rgba, w, h, contrast, brightness) {
+  const n = w * h, g = new Float32Array(n), hist = new Uint32Array(256);
+  for (let i = 0, j = 0; i < n; i++, j += 4) {
+    const v = 0.299 * rgba[j] + 0.587 * rgba[j + 1] + 0.114 * rgba[j + 2];
+    g[i] = v; hist[v | 0]++;
+  }
+  // Auto-levels: stretch the 1st–99th percentile so thresholds behave the same on dull and punchy photos.
+  let lo = 0, hi = 255, acc = 0;
+  for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= n * 0.01) { lo = v; break; } }
+  acc = 0;
+  for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc >= n * 0.01) { hi = v; break; } }
+  if (hi - lo < 16) { lo = 0; hi = 255; }
+  const range = hi - lo, f = (100 + contrast) / 100, b = brightness / 100;
+  for (let i = 0; i < n; i++) {
+    let v = (g[i] - lo) / range;
+    v = (v - 0.5) * f + 0.5 + b;
+    g[i] = v < 0 ? 0 : v > 1 ? 1 : v;
+  }
+  return g;
+}
+
+/** Normalised 1-D Gaussian kernel covering ±3σ. */
+function gaussianKernel(sigma) {
+  const r = Math.max(1, Math.ceil(sigma * 3)), k = new Float32Array(2 * r + 1);
+  let sum = 0;
+  for (let i = -r; i <= r; i++) { const v = Math.exp(-(i * i) / (2 * sigma * sigma)); k[i + r] = v; sum += v; }
+  for (let i = 0; i < k.length; i++) k[i] /= sum;
+  return k;
+}
+
+// Separable Gaussian blur: horizontal pass into tmp, vertical pass into dst (edges clamped).
+function gaussianBlur(src, dst, tmp, w, h, sigma) {
+  if (sigma < 0.25) { dst.set(src); return dst; }
+  const k = gaussianKernel(sigma), r = (k.length - 1) >> 1;
+  for (let y = 0; y < h; y++) {
+    const row = y * w;
+    for (let x = 0; x < w; x++) {
+      let s = 0;
+      if (x >= r && x < w - r) {
+        for (let i = -r, p = row + x - r; i <= r; i++, p++) s += src[p] * k[i + r];
+      } else {
+        for (let i = -r; i <= r; i++) { let xx = x + i; xx = xx < 0 ? 0 : xx >= w ? w - 1 : xx; s += src[row + xx] * k[i + r]; }
+      }
+      tmp[row + x] = s;
+    }
+  }
+  for (let y = 0; y < h; y++) {
+    const o = y * w;
+    dst.fill(0, o, o + w);
+    for (let i = -r; i <= r; i++) {
+      let yy = y + i; yy = yy < 0 ? 0 : yy >= h ? h - 1 : yy;
+      const oo = yy * w, kv = k[i + r];
+      for (let x = 0; x < w; x++) dst[o + x] += tmp[oo + x] * kv;
+    }
+  }
+  return dst;
+}
+
+// Step 2b helper: separable bilateral filter (horizontal then vertical), in place on `img`.
+// Neighbours are weighted by distance AND by how similar their brightness is, so strong edges survive.
+function bilateralPass(img, tmp, w, h, sigmaS, sigmaR) {
+  const r = Math.max(1, Math.ceil(sigmaS * 2)), ks = new Float32Array(2 * r + 1);
+  for (let i = -r; i <= r; i++) ks[i + r] = Math.exp(-(i * i) / (2 * sigmaS * sigmaS));
+  const LUT = 256, kr = new Float32Array(LUT + 1);
+  for (let i = 0; i <= LUT; i++) { const d = i / LUT; kr[i] = Math.exp(-(d * d) / (2 * sigmaR * sigmaR)); }
+  const pass = (src, dst, len, count, step, stride) => {
+    for (let c = 0; c < count; c++) {
+      const base = c * stride;
+      for (let a = 0; a < len; a++) {
+        const p = base + a * step, v = src[p];
+        let sum = 0, wsum = 0;
+        const lo = a - r < 0 ? -a : -r, hi = a + r >= len ? len - 1 - a : r;
+        for (let i = lo; i <= hi; i++) {
+          const q = src[p + i * step], d = q > v ? q - v : v - q;
+          const wt = ks[i + r] * kr[(d * LUT) | 0];
+          sum += q * wt; wsum += wt;
+        }
+        dst[p] = sum / wsum;
+      }
+    }
+  };
+  pass(img, tmp, w, h, 1, w);  // rows
+  pass(tmp, img, h, w, w, 1);  // columns
+  return img;
+}
+
+const HYST = 0.5; // weak threshold = 50% of the strong one
+// Step 4 helper: bin = 1 where (a−b) > strong, plus 8-connected neighbours where (a−b) > weak.
+function hysteresis(a, b, bin, w, h, strong, weak) {
+  const n = w * h, stack = new Int32Array(n);
+  let sp = 0;
+  for (let i = 0; i < n; i++) if (a[i] - b[i] > strong) { bin[i] = 1; stack[sp++] = i; }
+  while (sp) {
+    const p = stack[--sp], x = p % w, y = (p - x) / w;
+    for (let dy = -1; dy <= 1; dy++) {
+      const yy = y + dy; if (yy < 0 || yy >= h) continue;
+      for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx; if (xx < 0 || xx >= w) continue;
+        const q = yy * w + xx;
+        if (!bin[q] && a[q] - b[q] > weak) { bin[q] = 1; stack[sp++] = q; }
+      }
+    }
+  }
+  return bin;
+}
+
+// Step 5: remove connected black components (8-connected) smaller than minSize pixels.
+function removeSpecks(bin, w, h, minSize) {
+  if (minSize <= 1) return bin;
+  const n = w * h, seen = new Uint8Array(n), stack = new Int32Array(n), comp = new Int32Array(n);
+  for (let s = 0; s < n; s++) {
+    if (!bin[s] || seen[s]) continue;
+    let sp = 0, cn = 0;
+    stack[sp++] = s; seen[s] = 1;
+    while (sp) {
+      const p = stack[--sp]; comp[cn++] = p;
+      const x = p % w, y = (p - x) / w;
+      const x0 = x > 0 ? -1 : 0, x1 = x < w - 1 ? 1 : 0, y0 = y > 0 ? -1 : 0, y1 = y < h - 1 ? 1 : 0;
+      for (let dy = y0; dy <= y1; dy++) {
+        for (let dx = x0; dx <= x1; dx++) {
+          const q = p + dy * w + dx;
+          if (bin[q] && !seen[q]) { seen[q] = 1; stack[sp++] = q; }
+        }
+      }
+    }
+    if (cn < minSize) for (let j = 0; j < cn; j++) bin[comp[j]] = 0;
+  }
+  return bin;
+}
+
+// Step 6: morphological dilation with a disc of radius r (row prefix sums make each disc row O(1)).
+function dilate(bin, w, h, r) {
+  if (r < 1) return bin;
+  const W1 = w + 1, pre = new Int32Array(W1 * h);
+  for (let y = 0; y < h; y++) {
+    let acc = 0; const o = y * w, po = y * W1;
+    for (let x = 0; x < w; x++) { acc += bin[o + x]; pre[po + x + 1] = acc; }
+  }
+  const half = new Int32Array(2 * r + 1);
+  for (let dy = -r; dy <= r; dy++) half[dy + r] = Math.floor(Math.sqrt(r * r - dy * dy + 0.5));
+  const out = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const o = y * w;
+    for (let dy = -r; dy <= r; dy++) {
+      const yy = y + dy;
+      if (yy < 0 || yy >= h) continue;
+      const hw = half[dy + r], po = yy * W1;
+      if (pre[po + w] === 0) continue; // empty row
+      for (let x = 0; x < w; x++) {
+        if (out[o + x]) continue;
+        const a = x - hw < 0 ? 0 : x - hw, b = x + hw + 1 > w ? w : x + hw + 1;
+        if (pre[po + b] - pre[po + a] > 0) out[o + x] = 1;
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Full pipeline. rgba: RGBA bytes, returns Uint8Array (1 = black line, 0 = white).
+ * p = { mode, detail, sens, thick, speck, contrast, brightness, fill, fillThr }
+ */
+function lineArt(rgba, w, h, p) {
+  const n = w * h, unit = Math.max(w, h) / REF_LONG;
+  const sigma = sigmaFromDetail(p.detail) * unit;
+
+  // Step 2: grayscale with contrast/brightness
+  const gray = toGray(rgba, w, h, p.contrast, p.brightness);
+
+  // Step 2b: edge-preserving smoothing flattens skin, hair and fabric texture but keeps outlines.
+  const tmp = new Float32Array(n), g1 = new Float32Array(n);
+  for (let it = 0; it < 2; it++) bilateralPass(gray, tmp, w, h, 1.5 * sigma, 0.12);
+
+  // Step 3a: two Gaussian scales. g2 (σ·1.6) is made by blurring g1 further (σ² adds), reusing buffers.
+  gaussianBlur(gray, g1, tmp, w, h, sigma);
+  const g2 = gaussianBlur(g1, gray, tmp, w, h, sigma * Math.sqrt(1.6 * 1.6 - 1));
+
+  // Steps 3b + 4: edge response, thresholded straight to pure black/white.
+  let bin = new Uint8Array(n);
+  const s = p.sens / 100;
+  if (p.mode === "sobel") {
+    // Sobel gradient magnitude on the blurred image (×σ so the scale doesn't change sensitivity).
+    const t = (0.02 + 0.5 * (1 - s) * (1 - s)) / Math.max(sigma, 1);
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        const i = y * w + x;
+        const a = g1[i - w - 1], b = g1[i - w], c = g1[i - w + 1];
+        const d = g1[i - 1], f = g1[i + 1];
+        const g = g1[i + w - 1], hh = g1[i + w], k = g1[i + w + 1];
+        const gx = (c + 2 * f + k) - (a + 2 * d + g);
+        const gy = (g + 2 * hh + k) - (a + 2 * b + c);
+        if (Math.sqrt(gx * gx + gy * gy) > t * 4) bin[i] = 1;
+      }
+    }
+  } else {
+    // XDoG: D = g1 − τ·g2 with τ→1 marks the dark side of every edge. Thresholding D against −ε
+    // (the binary limit of XDoG's soft tanh ramp) gives smooth, continuous, one-sided strokes
+    // that read like a pen line, and ignores flat or gently shaded areas like skin.
+    // Hysteresis (as in Canny): weak responses are kept only where they connect to a strong one,
+    // so outlines stay continuous instead of breaking into dashes, while isolated skin texture is dropped.
+    const eps = 0.006 + 0.11 * Math.pow(1 - s, 2);
+    hysteresis(g2, g1, bin, w, h, eps, eps * HYST);
+  }
+
+  // Step 5: drop specks smaller than N pixels
+  const minSize = Math.round(p.speck * unit * unit);
+  removeSpecks(bin, w, h, minSize);
+
+  // Step 6: thicken lines
+  bin = dilate(bin, w, h, Math.round(p.thick * unit));
+
+  // Step 7: optional dark fill from the blurred original (cleaned of tiny blobs before merging)
+  if (p.fill) {
+    const thr = p.fillThr / 100, fillMask = new Uint8Array(n);
+    for (let i = 0; i < n; i++) if (g2[i] < thr) fillMask[i] = 1;
+    removeSpecks(fillMask, w, h, Math.max(minSize * 4, Math.round(150 * unit * unit)));
+    for (let i = 0; i < n; i++) bin[i] |= fillMask[i];
+  }
+  return bin;
+}
+// ---------- End of pipeline ----------
+
+
+// ---------- App state ----------
+const PRESETS = {
+  clean:    { mode: "xdog", detail: 5,   sens: 62, thick: 2, speck: 80,  contrast: 15, brightness: 0, fill: false, fillThr: 18 },
+  detailed: { mode: "xdog", detail: 7,   sens: 70, thick: 1, speck: 30,  contrast: 10, brightness: 0, fill: false, fillThr: 18 },
+  bold:     { mode: "xdog", detail: 3.5, sens: 58, thick: 4, speck: 150, contrast: 25, brightness: 0, fill: true,  fillThr: 20 },
+};
+const SLIDERS = [
+  { key: "detail", label: "Detail", min: 1, max: 10, step: 0.5, fmt: v => `${v} · σ ${sigmaFromDetail(v).toFixed(1)}` },
+  { key: "sens", label: "Edge sensitivity", min: 1, max: 100, step: 1, fmt: v => `${v}` },
+  { key: "thick", label: "Line thickness", min: 0, max: 6, step: 1, fmt: v => `${v} px` },
+  { key: "speck", label: "Clean up specks", min: 0, max: 500, step: 5, fmt: v => v ? `< ${v} px` : "off" },
+  { key: "contrast", label: "Contrast", min: -50, max: 100, step: 1, fmt: v => (v > 0 ? "+" : "") + v },
+  { key: "brightness", label: "Brightness", min: -50, max: 50, step: 1, fmt: v => (v > 0 ? "+" : "") + v },
+];
+const FILL_SLIDER = { key: "fillThr", label: "Fill threshold (darkness)", min: 3, max: 60, step: 1, fmt: v => `${v}%` };
+
+const S = {
+  source: null, name: "photo", fullW: 0, fullH: 0, workW: 0, workH: 0, workRGBA: null,
+  params: { ...PRESETS.clean },
+  strokes: [], redo: [], live: null,
+  tool: "move", brush: 12, haldi: false,
+  view: { s: 1, tx: 0, ty: 0, fitW: 0, fitH: 0 },
+};
+
+const $ = id => document.getElementById(id);
+const view = $("view"), vctx = view.getContext("2d");
+const cmp = $("cmp"), origCanvas = $("origCanvas");
+const resultCanvas = document.createElement("canvas");
+const overlay = document.createElement("canvas");
+let haldiTex = null;
+
+// ---------- Controls ----------
+const sliderEls = {};
+function buildSlider(def, parent) {
+  const wrap = document.createElement("div");
+  wrap.className = "field";
+  wrap.innerHTML = `<div class="lab"><label for="sl_${def.key}">${def.label}</label><output id="out_${def.key}"></output></div>
+    <input type="range" id="sl_${def.key}" min="${def.min}" max="${def.max}" step="${def.step}">`;
+  parent.appendChild(wrap);
+  const input = wrap.querySelector("input"), out = wrap.querySelector("output");
+  input.addEventListener("input", () => {
+    S.params[def.key] = +input.value;
+    out.textContent = def.fmt(+input.value);
+    markCustom(); schedule();
+  });
+  sliderEls[def.key] = { input, out, def, wrap };
+}
+SLIDERS.forEach(d => buildSlider(d, $("sliders")));
+buildSlider(FILL_SLIDER, $("fillSlider"));
+
+function syncControls() {
+  for (const k in sliderEls) {
+    const { input, out, def } = sliderEls[k];
+    input.value = S.params[k]; out.textContent = def.fmt(S.params[k]);
+  }
+  $("mode").value = S.params.mode;
+  $("fill").checked = S.params.fill;
+  sliderEls.fillThr.wrap.classList.toggle("off", !S.params.fill);
+  sliderEls.fillThr.input.disabled = !S.params.fill;
+}
+function markCustom() { $("preset").value = "custom"; }
+function applyPreset(name) {
+  S.params = { ...PRESETS[name] };
+  $("preset").value = name;
+  syncControls(); schedule(0);
+}
+$("preset").addEventListener("change", e => applyPreset(e.target.value));
+$("reset").addEventListener("click", () => applyPreset("clean"));
+$("mode").addEventListener("change", e => { S.params.mode = e.target.value; markCustom(); schedule(0); });
+$("fill").addEventListener("change", e => { S.params.fill = e.target.checked; syncControls(); markCustom(); schedule(0); });
+syncControls();
+
+// ---------- Loading an image ----------
+async function decode(file) {
+  try {
+    return await createImageBitmap(file, { imageOrientation: "from-image" });
+  } catch (e) {
+    // Fallback for browsers without the options bag: <img> also applies EXIF orientation.
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image(); img.src = url; await img.decode(); return img;
+    } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
+  }
+}
+const srcW = src => src.naturalWidth || src.width;
+const srcH = src => src.naturalHeight || src.height;
+
+async function loadFile(file) {
+  if (!file || !/^image\//.test(file.type || "image/")) return;
+  showVeil("Loading photo…");
+  try {
+    const src = await decode(file);
+    S.source = src; S.fullW = srcW(src); S.fullH = srcH(src);
+    S.name = (file.name || "photo").replace(/\.[^.]+$/, "") || "photo";
+    const k = Math.min(1, REF_LONG / Math.max(S.fullW, S.fullH));
+    S.workW = Math.max(1, Math.round(S.fullW * k)); S.workH = Math.max(1, Math.round(S.fullH * k));
+    const c = document.createElement("canvas");
+    c.width = S.workW; c.height = S.workH;
+    const cx = c.getContext("2d", { willReadFrequently: true });
+    cx.imageSmoothingQuality = "high";
+    cx.drawImage(src, 0, 0, S.workW, S.workH);
+    S.workRGBA = cx.getImageData(0, 0, S.workW, S.workH).data;
+    for (const cv of [view, cmp, origCanvas, resultCanvas, overlay]) { cv.width = S.workW; cv.height = S.workH; }
+    origCanvas.getContext("2d").drawImage(c, 0, 0);
+    cmp.getContext("2d").drawImage(c, 0, 0);
+    haldiTex = null;
+    S.strokes = []; S.redo = []; S.live = null; updateHistory();
+    S.imageId = (S.imageId || 0) + 1; fullCache = null; EX.cropX = EX.cropY = 0.5;
+    $("info").textContent = `${S.fullW} × ${S.fullH} px`;
+    $("empty").hidden = true; $("app").hidden = false;
+    layout(true);
+    run();
+    updateExport();
+  } catch (err) {
+    console.warn(err);
+    alert("Could not open this image. Try a JPG or PNG photo.");
+  } finally { hideVeil(); }
+}
+$("file").addEventListener("change", e => { loadFile(e.target.files[0]); e.target.value = ""; });
+$("file2").addEventListener("change", e => { loadFile(e.target.files[0]); e.target.value = ""; });
+let dragDepth = 0;
+addEventListener("dragenter", e => { e.preventDefault(); dragDepth++; document.body.classList.add("dragging"); });
+addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove("dragging"); } });
+addEventListener("dragover", e => e.preventDefault());
+addEventListener("drop", e => {
+  e.preventDefault(); dragDepth = 0; document.body.classList.remove("dragging");
+  const f = [...(e.dataTransfer?.files || [])].find(f => f.type.startsWith("image/"));
+  if (f) loadFile(f);
+});
+
+// ---------- Processing (debounced) ----------
+let timer = 0;
+function schedule(delay = 160) {
+  if (!S.workRGBA) return;
+  $("busy").textContent = "updating…";
+  clearTimeout(timer);
+  timer = setTimeout(run, delay);
+}
+function binToImageData(bin, ctx, w, h) {
+  const id = ctx.createImageData(w, h), u32 = new Uint32Array(id.data.buffer);
+  for (let i = 0; i < bin.length; i++) u32[i] = bin[i] ? 0xFF000000 : 0xFFFFFFFF;
+  return id;
+}
+function run() {
+  if (!S.workRGBA) return;
+  const t0 = performance.now();
+  const bin = lineArt(S.workRGBA, S.workW, S.workH, S.params);
+  const rctx = resultCanvas.getContext("2d");
+  rctx.putImageData(binToImageData(bin, rctx, S.workW, S.workH), 0, 0);
+  composite();
+  $("busy").textContent = `${Math.round(performance.now() - t0)} ms`;
+}
+
+// Composite pipeline result + manual edits (+ optional haldi colouring) into the visible canvas.
+function composite() {
+  vctx.globalCompositeOperation = "source-over";
+  vctx.drawImage(resultCanvas, 0, 0);
+  vctx.drawImage(overlay, 0, 0);
+  if (S.haldi) {
+    if (!haldiTex) haldiTex = makeHaldiTexture(S.workW, S.workH);
+    vctx.globalCompositeOperation = "multiply";   // white → turmeric, black stays black
+    vctx.drawImage(haldiTex, 0, 0);
+    vctx.globalCompositeOperation = "lighten";    // black → reddish-brown, turmeric unchanged
+    vctx.fillStyle = "#8B2A12";
+    vctx.fillRect(0, 0, S.workW, S.workH);
+    vctx.globalCompositeOperation = "source-over";
+  }
+  if (typeof schedulePreview === "function") schedulePreview();
+}
+
+// Turmeric base: #E3A21A with soft blotches and fine grain, seeded so it doesn't flicker.
+function makeHaldiTexture(w, h) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const x = c.getContext("2d");
+  x.fillStyle = "#E3A21A"; x.fillRect(0, 0, w, h);
+  let seed = 12345; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const blobs = Math.round(w * h / 1500), long = Math.max(w, h);
+  for (let i = 0; i < blobs; i++) {
+    const cx = rnd() * w, cy = rnd() * h, r = (0.01 + rnd() * 0.05) * long;
+    const dark = rnd() < 0.55, a = 0.05 + rnd() * 0.1;
+    const g = x.createRadialGradient(cx, cy, 0, cx, cy, r);
+    g.addColorStop(0, dark ? `rgba(176,112,8,${a})` : `rgba(246,196,80,${a})`);
+    g.addColorStop(1, "rgba(227,162,26,0)");
+    x.fillStyle = g; x.fillRect(cx - r, cy - r, 2 * r, 2 * r);
+  }
+  const id = x.getImageData(0, 0, w, h), d = id.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const n = (rnd() - 0.5) * 14;
+    d[i] += n; d[i + 1] += n; d[i + 2] += n * 0.4;
+  }
+  x.putImageData(id, 0, 0);
+  return c;
+}
+$("haldi").addEventListener("change", e => { S.haldi = e.target.checked; composite(); });
+
+// ---------- Layout, zoom & pan ----------
+const vp = $("vp"), stage = $("stage");
+function layout(resetView) {
+  if (!S.workW) return;
+  const w = vp.clientWidth || 300;
+  const h = Math.max(240, Math.min(w * S.workH / S.workW, innerHeight * 0.68));
+  vp.style.height = h + "px"; $("origFrame").style.height = h + "px";
+  const fs = Math.min(w / S.workW, h / S.workH);
+  S.view.fitW = S.workW * fs; S.view.fitH = S.workH * fs;
+  stage.style.width = S.view.fitW + "px"; stage.style.height = S.view.fitH + "px";
+  const of = $("origFrame"), ofs = Math.min(of.clientWidth / S.workW, h / S.workH);
+  origCanvas.style.width = S.workW * ofs + "px"; origCanvas.style.height = S.workH * ofs + "px";
+  if (resetView) S.view.s = 1;
+  applyView();
+}
+function applyView() {
+  const v = S.view, W = vp.clientWidth, H = vp.clientHeight, sw = v.fitW * v.s, sh = v.fitH * v.s;
+  // Centre when smaller than the viewport, otherwise keep the edges inside it.
+  v.tx = sw <= W ? (W - sw) / 2 : Math.min(0, Math.max(W - sw, v.tx));
+  v.ty = sh <= H ? (H - sh) / 2 : Math.min(0, Math.max(H - sh, v.ty));
+  stage.style.transform = `translate(${v.tx}px,${v.ty}px) scale(${v.s})`;
+  $("zoomLbl").textContent = Math.round(v.s * 100) + "%";
+}
+function zoomAt(mx, my, newS) {
+  const v = S.view; newS = Math.min(16, Math.max(1, newS));
+  const cx = (mx - v.tx) / v.s, cy = (my - v.ty) / v.s;
+  v.s = newS; v.tx = mx - cx * newS; v.ty = my - cy * newS;
+  applyView();
+}
+$("zoomFit").addEventListener("click", () => layout(true));
+new ResizeObserver(() => layout(false)).observe(vp);
+addEventListener("resize", () => layout(false));
+
+vp.addEventListener("wheel", e => {
+  if (!S.workW) return;
+  e.preventDefault();
+  const r = vp.getBoundingClientRect();
+  zoomAt(e.clientX - r.left, e.clientY - r.top, S.view.s * Math.exp(-e.deltaY * 0.0015));
+}, { passive: false });
+
+// Pointer handling: 1 pointer = draw (pen/eraser) or pan (move); 2 pointers = pinch zoom + pan.
+const pts = new Map();
+let gesture = null;
+function vpPoint(e) { const r = vp.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+function imgPoint(e) {
+  const r = view.getBoundingClientRect();
+  return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
+}
+vp.addEventListener("pointerdown", e => {
+  if (!S.workW || (e.pointerType === "mouse" && e.button !== 0)) return;
+  if (e.target.closest(".hud")) return;
+  vp.setPointerCapture(e.pointerId);
+  pts.set(e.pointerId, vpPoint(e));
+  if (pts.size === 1) {
+    if (S.tool === "move") gesture = { type: "pan", last: vpPoint(e) };
+    else { gesture = { type: "draw" }; startStroke(imgPoint(e)); }
+  } else if (pts.size === 2) {
+    if (S.live) cancelStroke();
+    const [a, b] = [...pts.values()];
+    gesture = { type: "pinch", d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, s0: S.view.s,
+      cx: ((a.x + b.x) / 2 - S.view.tx) / S.view.s, cy: ((a.y + b.y) / 2 - S.view.ty) / S.view.s };
+  }
+});
+vp.addEventListener("pointermove", e => {
+  if (!pts.has(e.pointerId)) return;
+  const p = vpPoint(e); pts.set(e.pointerId, p);
+  if (!gesture) return;
+  if (gesture.type === "draw" && S.live) {
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    for (const ev of (evs.length ? evs : [e])) extendStroke(imgPoint(ev));
+    composite();
+  } else if (gesture.type === "pan") {
+    S.view.tx += p.x - gesture.last.x; S.view.ty += p.y - gesture.last.y; gesture.last = p; applyView();
+  } else if (gesture.type === "pinch" && pts.size >= 2) {
+    const [a, b] = [...pts.values()];
+    const v = S.view, d = Math.hypot(a.x - b.x, a.y - b.y);
+    v.s = Math.min(16, Math.max(1, gesture.s0 * d / gesture.d0));
+    v.tx = (a.x + b.x) / 2 - gesture.cx * v.s; v.ty = (a.y + b.y) / 2 - gesture.cy * v.s;
+    applyView();
+  }
+});
+function endPointer(e) {
+  if (!pts.has(e.pointerId)) return;
+  pts.delete(e.pointerId);
+  if (gesture?.type === "draw" && S.live) {
+    if (e.type === "pointercancel") cancelStroke(); else commitStroke();
+  }
+  // After a pinch, the remaining finger pans (never draws) until all fingers lift.
+  if (pts.size === 1 && gesture?.type === "pinch") gesture = { type: "pan", last: [...pts.values()][0] };
+  if (pts.size === 0) gesture = null;
+}
+vp.addEventListener("pointerup", endPointer);
+vp.addEventListener("pointercancel", endPointer);
+
+// ---------- Manual edits (vector strokes, replayable at any resolution) ----------
+// Each stroke: { mode: "pen"|"eraser", size (fraction of long side), pts: [[x,y] normalised] } or { mode: "clear" }.
+function strokeStyle(ctx, st, long) {
+  const c = st.mode === "pen" ? "#000" : "#fff";
+  ctx.strokeStyle = c; ctx.fillStyle = c;
+  ctx.lineWidth = st.size * long; ctx.lineCap = "round"; ctx.lineJoin = "round";
+}
+function drawStroke(ctx, st, w, h) {
+  if (st.mode === "clear") { ctx.clearRect(0, 0, w, h); return; }
+  const long = Math.max(w, h);
+  strokeStyle(ctx, st, long);
+  const P = st.pts;
+  if (P.length === 1) {
+    ctx.beginPath(); ctx.arc(P[0][0] * w, P[0][1] * h, st.size * long / 2, 0, Math.PI * 2); ctx.fill();
+  } else {
+    ctx.beginPath(); ctx.moveTo(P[0][0] * w, P[0][1] * h);
+    for (let i = 1; i < P.length; i++) ctx.lineTo(P[i][0] * w, P[i][1] * h);
+    ctx.stroke();
+  }
+}
+function replayOverlay() {
+  const ctx = overlay.getContext("2d");
+  ctx.clearRect(0, 0, overlay.width, overlay.height);
+  for (const st of S.strokes) drawStroke(ctx, st, overlay.width, overlay.height);
+  composite();
+}
+function startStroke(p) {
+  S.live = { mode: S.tool, size: S.brush / REF_LONG, pts: [p] };
+  drawStroke(overlay.getContext("2d"), S.live, S.workW, S.workH);
+  composite();
+}
+function extendStroke(p) {
+  const st = S.live, last = st.pts[st.pts.length - 1];
+  const dx = (p[0] - last[0]) * S.workW, dy = (p[1] - last[1]) * S.workH;
+  if (dx * dx + dy * dy < 0.5) return;
+  st.pts.push(p);
+  const ctx = overlay.getContext("2d");
+  strokeStyle(ctx, st, Math.max(S.workW, S.workH));
+  ctx.beginPath(); ctx.moveTo(last[0] * S.workW, last[1] * S.workH); ctx.lineTo(p[0] * S.workW, p[1] * S.workH); ctx.stroke();
+}
+function commitStroke() { S.strokes.push(S.live); S.live = null; S.redo = []; updateHistory(); }
+function cancelStroke() { S.live = null; replayOverlay(); }
+function undo() { if (!S.strokes.length) return; S.redo.push(S.strokes.pop()); replayOverlay(); updateHistory(); }
+function redo() { if (!S.redo.length) return; S.strokes.push(S.redo.pop()); replayOverlay(); updateHistory(); }
+function updateHistory() {
+  $("undo").disabled = !S.strokes.length; $("redo").disabled = !S.redo.length;
+  const active = S.strokes.length && S.strokes[S.strokes.length - 1].mode !== "clear";
+  $("clearEdits").disabled = !active;
+}
+$("undo").addEventListener("click", undo);
+$("redo").addEventListener("click", redo);
+$("clearEdits").addEventListener("click", () => {
+  S.strokes.push({ mode: "clear" }); S.redo = []; replayOverlay(); updateHistory();
+});
+addEventListener("keydown", e => {
+  if (!(e.ctrlKey || e.metaKey) || e.target.matches("input[type=number]")) return;
+  const k = e.key.toLowerCase();
+  if (k === "z" && !e.shiftKey) { e.preventDefault(); undo(); }
+  else if (k === "y" || (k === "z" && e.shiftKey)) { e.preventDefault(); redo(); }
+});
+document.querySelectorAll("[data-tool]").forEach(b => b.addEventListener("click", () => {
+  S.tool = b.dataset.tool;
+  document.querySelectorAll("[data-tool]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  vp.classList.toggle("draw", S.tool !== "move");
+}));
+$("brush").addEventListener("input", e => { S.brush = +e.target.value; $("brushOut").textContent = S.brush + " px"; });
+
+// Compare slider: reveal the original from the left over the line art.
+$("cmpRange").addEventListener("input", e => {
+  const v = +e.target.value;
+  $("cmpOut").textContent = v + "%";
+  cmp.style.display = v ? "block" : "none";
+  cmp.style.clipPath = `inset(0 ${100 - v}% 0 0)`;
+  const line = $("cmpLine"); line.style.display = v && v < 100 ? "block" : "none"; line.style.left = v + "%";
+});
+cmp.style.display = "none";
+
+// ---------- Export helpers ----------
+const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 30)));
+function showVeil(t) { $("veil").textContent = t; $("veil").classList.add("on"); }
+function hideVeil() { $("veil").classList.remove("on"); }
+const toBlob = c => new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error("toBlob failed")), "image/png"));
+function downloadBlob(blob, name) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+}
+
+// Runs the pipeline once at the photo's ORIGINAL resolution and caches it until sliders or photo change.
+// Manual edits are not baked in: pages replay them as vectors at print resolution.
+let fullCache = null;
+async function getFullRes() {
+  const key = S.imageId + "|" + JSON.stringify(S.params);
+  if (fullCache && fullCache.key === key) return fullCache.canvas;
+  fullCache = null;
+  showVeil("Processing photo at full resolution…");
+  await nextFrame();
+  try {
+    const W = S.fullW, H = S.fullH;
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(S.source, 0, 0, W, H);
+    const bin = lineArt(ctx.getImageData(0, 0, W, H).data, W, H, S.params);
+    ctx.putImageData(binToImageData(bin, ctx, W, H), 0, 0);
+    fullCache = { key, canvas: c };
+    return c;
+  } finally { hideVeil(); }
+}
+// A "clear" stroke wipes everything before it, so only replay what comes after the last one.
+function activeStrokes() {
+  let start = 0;
+  S.strokes.forEach((st, i) => { if (st.mode === "clear") start = i + 1; });
+  return S.strokes.slice(start);
+}
+const exportOpts = () => ({ mirror: $("mirror").checked, fit: EX.fit, cropX: EX.cropX, cropY: EX.cropY });
+async function fullArt() {
+  return { src: await getFullRes(), srcW: S.fullW, srcH: S.fullH, strokes: activeStrokes(), ...exportOpts() };
+}
+// Cheap version for on-screen previews and thumbnails: working-size result + edit overlay.
+function previewArt() {
+  return { src: resultCanvas, overlay, srcW: S.workW, srcH: S.workH, strokes: [], ...exportOpts() };
+}
+
+// Plain image-sized PNG (no page layout), e.g. for projecting or editing elsewhere.
+$("download").addEventListener("click", async () => {
+  if (!S.source) return;
+  try {
+    const W = S.fullW, H = S.fullH;
+    const art = await fullArt();
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    drawArt(ctx, { ...art, fit: "fit" }, W, H, 0, 0);
+    thresholdCanvas(ctx, W, H);
+    downloadBlob(await toBlob(c), `${S.name}-line-art${art.mirror ? "-mirrored" : ""}.png`);
+    c.width = c.height = 0;
+  } catch (err) {
+    console.warn(err);
+    alert("Export failed – the photo may be too large for this device's memory.");
+  }
+});
+
+// ---------- Print layout (pure maths, no DOM) ----------
+// All physical sizes are in millimetres. Pixel sizes are derived per DPI with mmToPx.
+const PAPER = { portrait: { w: 210, h: 297 }, landscape: { w: 297, h: 210 } };
+const COPY_GAP_MM = 5, SHRUNK_MARGIN_MM = 3, MAX_PAGES_OK = 16;
+const mmToPx = (mm, dpi) => Math.round(mm / 25.4 * dpi);
+const fmtCm = mm => String(Math.round(mm) / 10).replace(/\.0$/, "");
+const EPS = 1e-6;
+
+/** Canvas size check (cm). Returns an error message, or "" when valid. */
+function validateCanvas(wCm, hCm) {
+  if (!Number.isFinite(wCm) || !Number.isFinite(hCm)) return "Enter the canvas width and height as numbers.";
+  if (wCm <= 0 || hCm <= 0) return "Canvas width and height must be greater than zero.";
+  if (wCm < 5 - EPS || hCm < 5 - EPS) return "Canvas is too small: the minimum is 5 × 5 cm (about 2 × 2 in).";
+  if (wCm > 200 + EPS || hCm > 200 + EPS) return "Canvas is too large: the maximum is 200 × 200 cm (about 78 × 78 in).";
+  return "";
+}
+
+/** Where `n` items of size `size` fit along `avail` with `gap` between them. */
+const fitCount = (avail, size, gap) => Math.max(0, Math.floor((avail + gap) / (size + gap) + EPS));
+
+/**
+ * Decide the page layout.
+ * o = { wMM, hMM, marginMM, overlapMM, orient: "auto"|"portrait"|"landscape", copies: bool, caseB: "tile"|"shrink" }
+ * Returns { error } or a layout:
+ *   kind "single": one page, art at true size (Case A), possibly several copies.
+ *   kind "tiles":  cols × rows overlapping A4 pages (Case C).
+ */
+function computeLayout(o) {
+  const err = validateCanvas(o.wMM / 10, o.hMM / 10);
+  if (err) return { error: err };
+  if (!(o.marginMM >= 0 && o.marginMM <= 40)) return { error: "Printer margin must be between 0 and 40 mm." };
+  if (!(o.overlapMM >= 0 && o.overlapMM <= 50)) return { error: "Overlap must be between 0 and 50 mm." };
+  const { wMM, hMM } = o;
+  const orients = o.orient === "auto" ? ["portrait", "landscape"] : [o.orient]; // portrait first = wins ties
+  const printable = (or, m) => ({ w: PAPER[or].w - 2 * m, h: PAPER[or].h - 2 * m });
+  const fitsIn = m => orients.find(or => { const p = printable(or, m); return wMM <= p.w + EPS && hMM <= p.h + EPS; });
+
+  const L = { wMM, hMM, overlapMM: o.overlapMM, warnings: [], caseB: false, shrinkPossible: false };
+  let margin = o.marginMM, fitOr = fitsIn(margin);
+
+  // Case B: not wider than A4 itself, but larger than the printable area.
+  if (!fitOr && orients.some(or => wMM <= PAPER[or].w + EPS && hMM <= PAPER[or].h + EPS)) {
+    L.caseB = true;
+    const shrinkOr = margin > SHRUNK_MARGIN_MM ? fitsIn(SHRUNK_MARGIN_MM) : undefined;
+    L.shrinkPossible = !!shrinkOr;
+    L.warnings.push("Canvas slightly larger than printable area.");
+    if (o.caseB === "shrink" && shrinkOr) { margin = SHRUNK_MARGIN_MM; fitOr = shrinkOr; }
+  }
+  L.marginMM = margin;
+
+  if (fitOr) {
+    // Case A: one page, true size, centred. Optionally several copies (both orientations tried).
+    const options = orients.map(or => {
+      const p = printable(or, margin);
+      const nx = fitCount(p.w, wMM, COPY_GAP_MM), ny = fitCount(p.h, hMM, COPY_GAP_MM);
+      return { or, nx, ny, n: nx * ny };
+    });
+    const best = options.reduce((a, b) => (b.n > a.n ? b : a));
+    L.copiesAvailable = best.n >= 2 ? best.n : 0;
+    let or = fitOr, nx = 1, ny = 1;
+    if (o.copies && best.n >= 2) ({ or, nx, ny } = best);
+    Object.assign(L, { kind: "single", orient: or, nx, ny, copyCount: nx * ny, cols: 1, rows: 1, pages: 1 });
+  } else {
+    // Case C: tiles. step = printable − overlap; Auto picks the orientation with fewer pages.
+    const plans = orients.map(or => {
+      const p = printable(or, margin), sw = p.w - o.overlapMM, sh = p.h - o.overlapMM;
+      const cols = Math.max(1, Math.ceil((wMM - o.overlapMM) / sw - EPS));
+      const rows = Math.max(1, Math.ceil((hMM - o.overlapMM) / sh - EPS));
+      return { or, cols, rows, n: cols * rows };
+    });
+    const best = plans.reduce((a, b) => (b.n < a.n ? b : a));
+    Object.assign(L, { kind: "tiles", orient: best.or, cols: best.cols, rows: best.rows, pages: best.n, copiesAvailable: 0, copyCount: 1 });
+    if (best.n > MAX_PAGES_OK) L.warnings.push(`${best.n} pages is a lot to tape together — check the canvas size, or consider a smaller canvas.`);
+  }
+  L.paper = PAPER[L.orient];
+  L.printMM = printable(L.orient, margin);
+  L.stepMM = { w: L.printMM.w - o.overlapMM, h: L.printMM.h - o.overlapMM };
+  L.summary = layoutSummary(L);
+  return L;
+}
+
+function layoutSummary(L) {
+  const size = `${fmtCm(L.wMM)} × ${fmtCm(L.hMM)} cm`;
+  if (L.kind === "single") {
+    return L.copyCount > 1
+      ? `${size} → ${L.copyCount} copies on 1 A4 page (${L.orient}, true size)`
+      : `${size} → 1 A4 page (${L.orient}, true size)`;
+  }
+  return `${size} → ${L.cols} × ${L.rows} = ${L.pages} A4 pages (${L.orient})`;
+}
+
+/** Exact pixel geometry for a layout at a given DPI. Tile steps are whole pixels so overlaps match exactly. */
+function pixelGeometry(L, dpi) {
+  const px = mm => mmToPx(mm, dpi);
+  const G = {
+    dpi, pxPerMM: dpi / 25.4,
+    pageW: px(L.paper.w), pageH: px(L.paper.h), m: px(L.marginMM),
+    printW: px(L.printMM.w), printH: px(L.printMM.h),
+    canvasW: px(L.wMM), canvasH: px(L.hMM),
+  };
+  if (L.kind === "single") {
+    const gap = px(COPY_GAP_MM);
+    const bw = L.nx * G.canvasW + (L.nx - 1) * gap, bh = L.ny * G.canvasH + (L.ny - 1) * gap;
+    const x0 = Math.round((G.pageW - bw) / 2), y0 = Math.round((G.pageH - bh) / 2);
+    G.block = { x: x0, y: y0, w: bw, h: bh };
+    G.copies = [];
+    for (let j = 0; j < L.ny; j++) for (let i = 0; i < L.nx; i++) G.copies.push({ x: x0 + i * (G.canvasW + gap), y: y0 + j * (G.canvasH + gap) });
+  } else {
+    G.stepW = px(L.stepMM.w); G.stepH = px(L.stepMM.h);
+    G.ovW = G.printW - G.stepW; G.ovH = G.printH - G.stepH;
+  }
+  return G;
+}
+
+/** The pages to export, in order. Tiled layouts get an assembly guide as page 0. */
+function pageList(L) {
+  if (L.kind === "single") return [{ kind: "page", n: 1, r: 0, c: 0, name: "haldi-art_p01.png" }];
+  const pages = [{ kind: "guide", n: 0, name: "haldi-art_p00-guide.png" }];
+  for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.cols; c++) {
+    const n = r * L.cols + c + 1;
+    pages.push({ kind: "page", n, r, c, name: `haldi-art_p${String(n).padStart(2, "0")}_r${r + 1}c${c + 1}.png` });
+  }
+  return pages;
+}
+
+/** Art rectangle inside the canvas (any units). fit = letterbox; fill = cover, crop position 0..1. */
+function artRect(cw, ch, sw, sh, fit, cropX, cropY) {
+  const s = fit === "fill" ? Math.max(cw / sw, ch / sh) : Math.min(cw / sw, ch / sh);
+  const w = sw * s, h = sh * s;
+  return fit === "fill"
+    ? { x: (cw - w) * cropX, y: (ch - h) * cropY, w, h }
+    : { x: (cw - w) / 2, y: (ch - h) / 2, w, h };
+}
+
+// ---------- PNG pHYs + ZIP (plain JS, no libraries) ----------
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+  return t;
+})();
+function crc32(bytes) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+/** Returns PNG bytes with a pHYs chunk (pixels per metre) right after IHDR, replacing any existing one. */
+function pngWithDpi(png, dpi) {
+  const ppm = Math.round(dpi / 0.0254);
+  const phys = new Uint8Array(21), pv = new DataView(phys.buffer);
+  pv.setUint32(0, 9); phys.set([0x70, 0x48, 0x59, 0x73], 4); // "pHYs"
+  pv.setUint32(8, ppm); pv.setUint32(12, ppm); phys[16] = 1;  // unit: metre
+  pv.setUint32(17, crc32(phys.subarray(4, 17)));
+  const dv = new DataView(png.buffer, png.byteOffset, png.byteLength), parts = [png.subarray(0, 8)];
+  for (let p = 8; p < png.length;) {
+    const len = dv.getUint32(p), type = String.fromCharCode(png[p + 4], png[p + 5], png[p + 6], png[p + 7]), end = p + 12 + len;
+    if (type !== "pHYs") parts.push(png.subarray(p, end));
+    if (type === "IHDR") parts.push(phys);
+    p = end;
+  }
+  const out = new Uint8Array(parts.reduce((s, a) => s + a.length, 0));
+  let o = 0; for (const a of parts) { out.set(a, o); o += a.length; }
+  return out;
+}
+/** Reads the pHYs DPI back out of PNG bytes (for the self-test). */
+function pngDpi(png) {
+  const dv = new DataView(png.buffer, png.byteOffset, png.byteLength);
+  for (let p = 8; p < png.length;) {
+    const len = dv.getUint32(p), type = String.fromCharCode(png[p + 4], png[p + 5], png[p + 6], png[p + 7]);
+    if (type === "pHYs") return { x: dv.getUint32(p + 8) * 0.0254, y: dv.getUint32(p + 12) * 0.0254, unit: png[p + 16] };
+    p += 12 + len;
+  }
+  return null;
+}
+/** Minimal store-only ZIP writer. Each file is added as soon as it's rendered; data is kept as Blobs. */
+class ZipWriter {
+  constructor() { this.parts = []; this.central = []; this.offset = 0; this.count = 0; }
+  add(name, data) {
+    const nm = new TextEncoder().encode(name), crc = crc32(data), size = data.length;
+    const d = new Date(), time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+    const date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    const lh = new Uint8Array(30 + nm.length), l = new DataView(lh.buffer);
+    l.setUint32(0, 0x04034b50, true); l.setUint16(4, 20, true); l.setUint16(6, 0x0800, true); l.setUint16(8, 0, true);
+    l.setUint16(10, time, true); l.setUint16(12, date, true); l.setUint32(14, crc, true);
+    l.setUint32(18, size, true); l.setUint32(22, size, true); l.setUint16(26, nm.length, true); lh.set(nm, 30);
+    const ch = new Uint8Array(46 + nm.length), c = new DataView(ch.buffer);
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true);
+    c.setUint16(10, 0, true); c.setUint16(12, time, true); c.setUint16(14, date, true); c.setUint32(16, crc, true);
+    c.setUint32(20, size, true); c.setUint32(24, size, true); c.setUint16(28, nm.length, true);
+    c.setUint32(42, this.offset, true); ch.set(nm, 46);
+    this.parts.push(lh, new Blob([data])); this.central.push(ch);
+    this.offset += lh.length + size; this.count++;
+  }
+  blob() {
+    const cdSize = this.central.reduce((s, a) => s + a.length, 0);
+    const e = new Uint8Array(22), v = new DataView(e.buffer);
+    v.setUint32(0, 0x06054b50, true); v.setUint16(8, this.count, true); v.setUint16(10, this.count, true);
+    v.setUint32(12, cdSize, true); v.setUint32(16, this.offset, true);
+    return new Blob([...this.parts, ...this.central, e], { type: "application/zip" });
+  }
+}
+
+// ---------- Print pages (rendering, one page at a time) ----------
+const MARK = "#a0a0a0", TEXT = "#7a7a7a", BAR = "#777777", SHADE = "#ececec";
+const FONT = `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+
+/** Draw the canvas art with the canvas's top-left at (x0, y0), `scale` units per canvas unit. Clipped to the canvas. */
+function drawArt(ctx, art, cw, ch, x0, y0, scale = 1) {
+  const r = artRect(cw, ch, art.srcW, art.srcH, art.fit, art.cropX, art.cropY);
+  ctx.save();
+  ctx.translate(x0, y0); ctx.scale(scale, scale);
+  ctx.beginPath(); ctx.rect(0, 0, cw, ch); ctx.clip();
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cw, ch);
+  if (art.mirror) { ctx.translate(cw, 0); ctx.scale(-1, 1); }
+  ctx.translate(r.x, r.y); ctx.scale(r.w / art.srcW, r.h / art.srcH);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(art.src, 0, 0, art.srcW, art.srcH);
+  if (art.overlay) ctx.drawImage(art.overlay, 0, 0, art.srcW, art.srcH);
+  for (const st of art.strokes) drawStroke(ctx, st, art.srcW, art.srcH);
+  ctx.restore();
+}
+/** Snap every pixel to pure black or white (slightly favouring black so thin lines survive downscaling). */
+function thresholdCanvas(ctx, w, h) {
+  const id = ctx.getImageData(0, 0, w, h), u = new Uint32Array(id.data.buffer);
+  for (let i = 0; i < u.length; i++) u[i] = (u[i] & 0xFF) < 160 ? 0xFF000000 : 0xFFFFFFFF;
+  ctx.putImageData(id, 0, 0);
+}
+function line(ctx, x1, y1, x2, y2) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+function text(ctx, s, x, y, px, opts = {}) {
+  ctx.save();
+  ctx.font = `${opts.bold ? "700 " : ""}${Math.round(px)}px ${FONT}`;
+  ctx.fillStyle = opts.color || TEXT; ctx.textAlign = opts.align || "left"; ctx.textBaseline = opts.base || "alphabetic";
+  ctx.translate(x, y); if (opts.rot) ctx.rotate(opts.rot);
+  ctx.fillText(s, 0, 0);
+  ctx.restore();
+}
+/** Scale bar of exactly `lenMM` at the page DPI, bar top-left at (x, y). Returns its pixel box. */
+function drawScaleBar(ctx, G, x, y, lenMM) {
+  const len = mmToPx(lenMM, G.dpi), h = Math.max(3, mmToPx(1, G.dpi)), tick = mmToPx(1.2, G.dpi);
+  x = Math.round(x); y = Math.round(y);
+  ctx.fillStyle = BAR; ctx.fillRect(x, y, len, h);
+  ctx.strokeStyle = BAR; ctx.lineWidth = Math.max(1, Math.round(G.pxPerMM * 0.15));
+  for (let k = 0; k <= lenMM / 10; k++) { const tx = x + Math.min(len - 1, mmToPx(k * 10, G.dpi)) + 0.5; line(ctx, tx, y - tick, tx, y); }
+  text(ctx, `${lenMM / 10} cm — measure to check 100% scale`, x + len + mmToPx(2, G.dpi), y + h, mmToPx(2.2, G.dpi), { base: "bottom" });
+  return { x, y, len, h };
+}
+/** L-shaped crop marks just outside the corners of rectangle (x, y, w, h). */
+function cropMarks(ctx, G, x, y, w, h, lenMM, gapMM) {
+  const len = mmToPx(lenMM, G.dpi), gap = mmToPx(gapMM, G.dpi);
+  ctx.strokeStyle = MARK; ctx.lineWidth = Math.max(1, Math.round(G.pxPerMM * 0.15)); ctx.setLineDash([]);
+  for (const [cx, sx] of [[x, -1], [x + w, 1]]) for (const [cy, sy] of [[y, -1], [y + h, 1]]) {
+    line(ctx, cx + sx * gap, cy, cx + sx * (gap + len), cy);   // horizontal arm along the edge line
+    line(ctx, cx, cy + sy * gap, cx, cy + sy * (gap + len));   // vertical arm
+  }
+}
+function dashedRect(ctx, G, x, y, w, h) {
+  ctx.save();
+  ctx.strokeStyle = MARK; ctx.lineWidth = Math.max(1, Math.round(G.pxPerMM * 0.2));
+  ctx.setLineDash([mmToPx(2, G.dpi), mmToPx(1.5, G.dpi)]);
+  ctx.strokeRect(x, y, w, h);
+  ctx.restore();
+}
+
+/** Render one page to a new A4 canvas at `dpi`. Caller encodes it and then releases it. */
+function renderPage(L, page, art, dpi, marks = true) {
+  const G = pixelGeometry(L, dpi);
+  const c = document.createElement("canvas"); c.width = G.pageW; c.height = G.pageH;
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, G.pageW, G.pageH);
+  c.info = { G };
+  if (page.kind === "guide") { drawGuide(ctx, L, G, art); return c; }
+
+  // 1. Line art: only this page's part, clipped to the printable area (nothing lands in the margin).
+  const origins = L.kind === "single" ? G.copies : [{ x: G.m - page.c * G.stepW, y: G.m - page.r * G.stepH }];
+  ctx.save();
+  ctx.beginPath(); ctx.rect(G.m, G.m, G.printW, G.printH); ctx.clip();
+  for (const o of origins) drawArt(ctx, art, G.canvasW, G.canvasH, o.x, o.y);
+  ctx.restore();
+  // 2. Smooth scaling leaves grey edges: snap to pure black/white before adding the grey marks.
+  thresholdCanvas(ctx, G.pageW, G.pageH);
+  if (marks) (L.kind === "single" ? marksSingle : marksTile)(ctx, L, G, page, origins, c.info);
+  return c;
+}
+
+// Case A marks: dashed canvas boundary, crop marks, label and scale bar outside the canvas.
+function marksSingle(ctx, L, G, page, origins, info) {
+  const multi = origins.length > 1;
+  for (const o of origins) {
+    dashedRect(ctx, G, o.x, o.y, G.canvasW, G.canvasH);
+    cropMarks(ctx, G, o.x, o.y, G.canvasW, G.canvasH, multi ? 2 : 4, 1);
+  }
+  const label = `Canvas ${fmtCm(L.wMM)}×${fmtCm(L.hMM)} cm · True size · Print at 100%` + (multi ? ` · ${origins.length} copies` : "");
+  const mm = v => mmToPx(v, G.dpi), need = mm(11), markOut = mm(multi ? 3 : 5) + mm(1);
+  const below = G.m + G.printH - (G.block.y + G.block.h) - markOut, above = G.block.y - G.m - markOut;
+  const barMM = G.printW >= mm(50 + 70) ? 50 : 20;
+  let y;
+  if (below >= need) y = G.block.y + G.block.h + markOut + mm(1);
+  else if (above >= need) y = G.block.y - markOut - need;
+  if (y !== undefined) {
+    text(ctx, label, G.m, y + mm(3), mm(2.6));
+    info.scaleBar = drawScaleBar(ctx, G, G.m, y + mm(7), barMM);
+  } else {
+    // Canvas nearly fills the printable area: fall back to the printer margins.
+    const f = Math.min(mm(2.4), G.m * 0.6);
+    text(ctx, label, G.m, G.m - mm(1), f);
+    info.scaleBar = drawScaleBar(ctx, G, G.m, G.m + G.printH + Math.max(mm(1.4), Math.round(G.m * 0.35)), barMM);
+  }
+}
+
+// Case C marks: corner marks, shaded overlaps with "joins" labels, page label and scale bar in the margin.
+function marksTile(ctx, L, G, page, origins, info) {
+  const mm = v => mmToPx(v, G.dpi), { r, c } = page, m = G.m;
+  const x1 = m + G.printW, y1 = m + G.printH;
+  // Overlap strips: same shade on both pages, so overlapping pixels match exactly. "darken" keeps lines black.
+  ctx.save();
+  ctx.globalCompositeOperation = "darken"; ctx.fillStyle = SHADE;
+  if (c < L.cols - 1) ctx.fillRect(x1 - G.ovW, m, G.ovW, G.printH);
+  if (c > 0) ctx.fillRect(m, m, G.ovW, G.printH);
+  if (r < L.rows - 1) ctx.fillRect(m, y1 - G.ovH, G.printW, G.ovH);
+  if (r > 0) ctx.fillRect(m, m, G.printW, G.ovH);
+  ctx.restore();
+  // Canvas boundary (drawn in canvas coordinates so it lines up across pages).
+  ctx.save(); ctx.beginPath(); ctx.rect(m, m, G.printW, G.printH); ctx.clip();
+  dashedRect(ctx, G, origins[0].x, origins[0].y, G.canvasW, G.canvasH);
+  ctx.restore();
+  // Crop / alignment marks at the four corners of the printable area (in the margin).
+  cropMarks(ctx, G, m, m, G.printW, G.printH, Math.max(1, Math.min(5, L.marginMM - 1.5)), 0.5);
+  const f = Math.min(mm(2.4), m * 0.55), id = (rr, cc) => `R${rr + 1}-C${cc + 1}`;
+  text(ctx, `Page ${page.n} of ${L.pages} · Row ${r + 1}, Col ${c + 1} · Canvas ${fmtCm(L.wMM)}×${fmtCm(L.hMM)} cm`, m + mm(6), m - mm(1.2), f);
+  if (r > 0) text(ctx, `↑ joins ${id(r - 1, c)}`, x1 - mm(6), m - mm(1.2), f, { align: "right" });
+  if (r < L.rows - 1) text(ctx, `↓ joins ${id(r + 1, c)}`, x1 - mm(6), y1 + mm(1.2), f, { align: "right", base: "top" });
+  if (c < L.cols - 1) text(ctx, `→ joins ${id(r, c + 1)}`, x1 + mm(1.2), m + G.printH / 2, f, { align: "center", rot: Math.PI / 2 });
+  if (c > 0) text(ctx, `← joins ${id(r, c - 1)}`, m - mm(1.2), m + G.printH / 2, f, { align: "center", rot: -Math.PI / 2 });
+  info.scaleBar = drawScaleBar(ctx, G, m + mm(6), y1 + Math.max(mm(1.4), Math.round(m * 0.35)), 50);
+}
+
+/** Wraps `s` to maxW; returns the y after the last line. */
+function wrapText(ctx, s, x, y, maxW, px, opts = {}) {
+  ctx.font = `${opts.bold ? "700 " : ""}${Math.round(px)}px ${FONT}`;
+  let lineStr = "";
+  for (const word of s.split(" ")) {
+    const t = lineStr ? lineStr + " " + word : word;
+    if (ctx.measureText(t).width > maxW && lineStr) { text(ctx, lineStr, x, y, px, opts); y += px * 1.35; lineStr = word; }
+    else lineStr = t;
+  }
+  if (lineStr) { text(ctx, lineStr, x, y, px, opts); y += px * 1.35; }
+  return y;
+}
+
+// Page 0 for tiled layouts: thumbnail with the numbered grid, sizes and assembly instructions.
+function drawGuide(ctx, L, G, art) {
+  const mm = v => mmToPx(v, G.dpi), x = G.m + mm(4), maxW = G.printW - mm(8);
+  let y = G.m + mm(10);
+  text(ctx, "Haldi Line Art — assembly guide", x, y, mm(6), { bold: true, color: "#222" }); y += mm(8);
+  y = wrapText(ctx, `Canvas ${fmtCm(L.wMM)} × ${fmtCm(L.hMM)} cm · ${L.pages} A4 pages (${L.cols} across × ${L.rows} down) · ${L.orient} · ${G.dpi} DPI · overlap ${L.overlapMM} mm${art.mirror ? " · mirrored" : ""}`, x, y, maxW, mm(3.2), { color: "#333" });
+  y += mm(2);
+  const instr = [
+    "Print at 100% / Actual size, NOT 'Fit to page'. Check the 5 cm scale bar on every page with a ruler.",
+    "Trim along the crop marks on overlapping edges, align and tape in grid order.",
+    "Grey strips are overlaps: lay the neighbouring page over them so the lines match exactly.",
+  ];
+  const instrH = mm(30), boxTop = y, boxH = G.m + G.printH - instrH - mm(4) - boxTop, boxW = maxW;
+  // Thumbnail of the whole tile grid, with the canvas art underneath.
+  const gw = (L.cols - 1) * G.stepW + G.printW, gh = (L.rows - 1) * G.stepH + G.printH;
+  const s = Math.min(boxW / gw, boxH / gh), ox = x + (boxW - gw * s) / 2, oy = boxTop + (boxH - gh * s) / 2;
+  ctx.fillStyle = "#f4f4f4"; ctx.fillRect(ox, oy, gw * s, gh * s);
+  drawArt(ctx, art, G.canvasW, G.canvasH, ox, oy, s);
+  ctx.strokeStyle = "#333"; ctx.lineWidth = Math.max(1, mm(0.3)); ctx.strokeRect(ox, oy, G.canvasW * s, G.canvasH * s);
+  for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.cols; c++) {
+    const tx = ox + c * G.stepW * s, ty = oy + r * G.stepH * s, tw = G.printW * s, th = G.printH * s;
+    ctx.strokeStyle = "rgba(139,42,18,.85)"; ctx.lineWidth = Math.max(1, mm(0.35)); ctx.strokeRect(tx, ty, tw, th);
+    const n = r * L.cols + c + 1, fs = Math.min(tw, th) * 0.28;
+    ctx.save(); ctx.font = `700 ${Math.round(fs)}px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = Math.max(2, fs * 0.12); ctx.strokeStyle = "#fff"; ctx.strokeText(n, tx + tw / 2, ty + th / 2);
+    ctx.fillStyle = "#8B2A12"; ctx.fillText(n, tx + tw / 2, ty + th / 2); ctx.restore();
+  }
+  y = G.m + G.printH - instrH;
+  instr.forEach((t, i) => { y = wrapText(ctx, `${i + 1}. ${t}`, x, y, maxW, mm(3), { color: "#333" }); });
+  drawScaleBar(ctx, G, x, G.m + G.printH - mm(3), 50);
+}
+
+// ---------- Export UI ----------
+const EX = { L: null, fit: "fit", cropX: 0.5, cropY: 0.5, prev: null };
+const CANVAS_PRESETS = { "15x20": [15, 20], "20x25": [20, 25], "30x40": [30, 40], "45x60": [45, 60], "60x90": [60, 90], A4: [21, 29.7], A3: [29.7, 42], A2: [42, 59.4] };
+
+function readLayoutInputs() {
+  const u = $("unit").value === "in" ? 25.4 : 10;
+  const num = el => (el.value.trim() === "" ? NaN : Number(el.value));
+  return {
+    wMM: num($("cw")) * u, hMM: num($("ch")) * u,
+    marginMM: num($("margin")), overlapMM: num($("overlap")),
+    orient: $("orient").value, copies: $("copies").checked,
+    caseB: document.querySelector("input[name=caseB]:checked").value,
+  };
+}
+function updateExport() {
+  const L = EX.L = computeLayout(readLayoutInputs());
+  const bad = !!L.error;
+  $("exErr").textContent = L.error || ""; $("exErr").hidden = !bad;
+  $("exSummary").hidden = bad;
+  ["zipBtn", "listBtn", "printBtn"].forEach(id => ($(id).disabled = bad || !S.source));
+  $("caseB").hidden = bad || !L.caseB;
+  $("copiesRow").hidden = bad || !(L.kind === "single" && L.copiesAvailable >= 2);
+  $("pageList").innerHTML = "";
+  if (!bad) {
+    $("exSummary").textContent = L.summary;
+    if (L.caseB) {
+      $("cbShrink").disabled = !L.shrinkPossible;
+      $("cbNote").textContent = L.shrinkPossible ? "" : "Even with 3 mm margins it won't fit on one page, so it will be tiled.";
+    }
+    if (L.copiesAvailable >= 2) $("copiesN").textContent = `${L.copiesAvailable} fit`;
+    const warn = L.warnings.filter(w => !(L.caseB && w.startsWith("Canvas slightly")));
+    $("exWarn").textContent = warn.join(" "); $("exWarn").hidden = !warn.length;
+  } else $("exWarn").hidden = true;
+  $("fitHint").hidden = EX.fit !== "fill";
+  drawLayoutPreview(); updateFrame();
+}
+
+// Live preview: the A4 page with the canvas at true size, or the canvas with the numbered tile grid.
+let previewQueued = false;
+function schedulePreview() {
+  if (previewQueued) return; previewQueued = true;
+  requestAnimationFrame(() => { previewQueued = false; drawLayoutPreview(); });
+}
+function drawLayoutPreview() {
+  const cv = $("layoutCanvas"), L = EX.L;
+  if (!L || L.error || !S.workW) { cv.style.display = "none"; EX.prev = null; return; }
+  cv.style.display = "block";
+  const cssW = cv.clientWidth || 300, dpr = devicePixelRatio || 1;
+  const single = L.kind === "single";
+  const extW = single ? L.paper.w : (L.cols - 1) * L.stepMM.w + L.printMM.w;
+  const extH = single ? L.paper.h : (L.rows - 1) * L.stepMM.h + L.printMM.h;
+  const pad = 14, cssH = Math.round(Math.min(440, Math.max(220, (cssW - 2 * pad) * extH / extW + 2 * pad)));
+  cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr); cv.style.height = cssH + "px";
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = "#efeadd"; ctx.fillRect(0, 0, cssW, cssH);
+  const s = Math.min((cssW - 2 * pad) / extW, (cssH - 2 * pad) / extH);
+  const ox = (cssW - extW * s) / 2, oy = (cssH - extH * s) / 2, art = previewArt();
+  const dash = () => { ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5; ctx.strokeStyle = "#8B2A12"; };
+  let canvasOrigin;
+  if (single) {
+    ctx.fillStyle = "#fff"; ctx.shadowColor = "rgba(0,0,0,.15)"; ctx.shadowBlur = 8;
+    ctx.fillRect(ox, oy, extW * s, extH * s); ctx.shadowBlur = 0;
+    ctx.setLineDash([3, 3]); ctx.strokeStyle = "#ccc"; ctx.lineWidth = 1;
+    ctx.strokeRect(ox + L.marginMM * s, oy + L.marginMM * s, L.printMM.w * s, L.printMM.h * s);
+    const bw = L.nx * L.wMM + (L.nx - 1) * COPY_GAP_MM, bh = L.ny * L.hMM + (L.ny - 1) * COPY_GAP_MM;
+    for (let j = 0; j < L.ny; j++) for (let i = 0; i < L.nx; i++) {
+      const x = ox + ((L.paper.w - bw) / 2 + i * (L.wMM + COPY_GAP_MM)) * s, y = oy + ((L.paper.h - bh) / 2 + j * (L.hMM + COPY_GAP_MM)) * s;
+      drawArt(ctx, art, L.wMM, L.hMM, x, y, s);
+      dash(); ctx.strokeRect(x, y, L.wMM * s, L.hMM * s); ctx.setLineDash([]);
+      if (!canvasOrigin) canvasOrigin = { x, y };
+    }
+  } else {
+    drawArt(ctx, art, L.wMM, L.hMM, ox, oy, s);
+    dash(); ctx.strokeRect(ox, oy, L.wMM * s, L.hMM * s); ctx.setLineDash([]);
+    canvasOrigin = { x: ox, y: oy };
+    for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.cols; c++) {
+      const tx = ox + c * L.stepMM.w * s, ty = oy + r * L.stepMM.h * s, tw = L.printMM.w * s, th = L.printMM.h * s;
+      ctx.fillStyle = (r + c) % 2 ? "rgba(227,162,26,.10)" : "rgba(30,90,200,.07)"; ctx.fillRect(tx, ty, tw, th);
+      ctx.strokeStyle = "rgba(30,60,140,.7)"; ctx.lineWidth = 1.2; ctx.strokeRect(tx, ty, tw, th);
+      const n = r * L.cols + c + 1, fs = Math.max(11, Math.min(28, Math.min(tw, th) * 0.25));
+      ctx.font = `700 ${fs}px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.lineWidth = 3; ctx.strokeStyle = "#fff"; ctx.strokeText(n, tx + tw / 2, ty + th / 2);
+      ctx.fillStyle = "#1e3c8c"; ctx.fillText(n, tx + tw / 2, ty + th / 2);
+    }
+  }
+  EX.prev = { s, origin: canvasOrigin };
+}
+
+// Canvas-shaped frame over the main line-art view, so you see exactly what will be printed.
+function updateFrame() {
+  const fr = $("frame"), bg = $("frameBg"), L = EX.L;
+  const show = $("showFrame").checked && L && !L.error && S.workW;
+  fr.style.display = bg.style.display = show ? "block" : "none";
+  if (!show) return;
+  const r = artRect(L.wMM, L.hMM, S.workW, S.workH, EX.fit, EX.cropX, EX.cropY);
+  // Express the canvas rectangle in image fractions (left/top may be negative and sizes > 1 in Fit mode).
+  const fx = -r.x / r.w, fy = -r.y / r.h, fw = L.wMM / r.w, fh = L.hMM / r.h;
+  for (const e of [fr, bg]) Object.assign(e.style, { left: fx * 100 + "%", top: fy * 100 + "%", width: fw * 100 + "%", height: fh * 100 + "%" });
+}
+
+// Fill mode: drag the preview to choose the crop.
+(() => {
+  const cv = $("layoutCanvas"); let drag = null;
+  cv.addEventListener("pointerdown", e => {
+    if (EX.fit !== "fill" || !EX.prev) return;
+    drag = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId);
+  });
+  cv.addEventListener("pointermove", e => {
+    if (!drag) return;
+    const L = EX.L, r = artRect(L.wMM, L.hMM, S.workW, S.workH, "fill", 0, 0);
+    const slackX = r.w - L.wMM, slackY = r.h - L.hMM; // mm of image hidden by the crop
+    let dx = (e.clientX - drag.x) / EX.prev.s, dy = (e.clientY - drag.y) / EX.prev.s;
+    if ($("mirror").checked) dx = -dx;
+    if (slackX > EPS) EX.cropX = Math.min(1, Math.max(0, EX.cropX - dx / slackX));
+    if (slackY > EPS) EX.cropY = Math.min(1, Math.max(0, EX.cropY - dy / slackY));
+    drag = { x: e.clientX, y: e.clientY };
+    schedulePreview(); updateFrame();
+  });
+  const end = () => { if (drag) { drag = null; $("pageList").innerHTML = ""; } };
+  cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+})();
+
+$("canvasPreset").addEventListener("change", e => {
+  const p = CANVAS_PRESETS[e.target.value]; if (!p) return;
+  $("unit").value = "cm"; $("cw").value = p[0]; $("ch").value = p[1]; updateExport();
+});
+$("swapWH").addEventListener("click", () => { [$("cw").value, $("ch").value] = [$("ch").value, $("cw").value]; $("canvasPreset").value = "custom"; updateExport(); });
+$("unit").addEventListener("change", e => {
+  // Convert the numbers so the physical size stays the same.
+  const k = e.target.value === "in" ? 1 / 2.54 : 2.54;
+  for (const id of ["cw", "ch"]) { const v = Number($(id).value); if ($(id).value !== "" && Number.isFinite(v)) $(id).value = +(v * k).toFixed(2); }
+  updateExport();
+});
+["cw", "ch"].forEach(id => $(id).addEventListener("input", () => { $("canvasPreset").value = "custom"; updateExport(); }));
+["margin", "overlap", "orient", "dpi", "copies", "mirror", "showFrame"].forEach(id => $(id).addEventListener("input", updateExport));
+["orient", "dpi", "copies", "mirror", "showFrame"].forEach(id => $(id).addEventListener("change", updateExport));
+document.querySelectorAll("input[name=caseB]").forEach(r => r.addEventListener("change", updateExport));
+document.querySelectorAll("[data-fit]").forEach(b => b.addEventListener("click", () => {
+  EX.fit = b.dataset.fit;
+  document.querySelectorAll("[data-fit]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  updateExport();
+}));
+
+/** Render → PNG bytes with DPI → release canvas. One page in memory at a time. */
+async function pageBytes(L, page, art, dpi) {
+  let c = renderPage(L, page, art, dpi);
+  const blob = await toBlob(c);
+  c.width = c.height = 0; c = null;
+  return pngWithDpi(new Uint8Array(await blob.arrayBuffer()), dpi);
+}
+function currentDpi() { return Number($("dpi").value); }
+async function withPages(fn) {
+  const L = EX.L;
+  if (!L || L.error || !S.source) return;
+  try {
+    const art = await fullArt(), pages = pageList(L), dpi = currentDpi();
+    for (let i = 0; i < pages.length; i++) {
+      showVeil(`Rendering page ${i + 1} of ${pages.length}…`);
+      await nextFrame();
+      await fn(await pageBytes(L, pages[i], art, dpi), pages[i], i, pages.length);
+    }
+  } catch (err) {
+    console.warn(err);
+    alert("Rendering failed – try a lower DPI; this device may be low on memory.");
+    return false;
+  } finally { hideVeil(); }
+  return true;
+}
+
+$("zipBtn").addEventListener("click", async () => {
+  const zip = new ZipWriter();
+  if (await withPages((bytes, page) => zip.add(page.name, bytes))) downloadBlob(zip.blob(), "haldi-art.zip");
+});
+
+// One-by-one list: cheap thumbnails from the preview, full-quality render on each button press.
+$("listBtn").addEventListener("click", () => {
+  const L = EX.L, box = $("pageList");
+  if (!L || L.error || !S.source) return;
+  box.innerHTML = "";
+  const art = previewArt();
+  for (const page of pageList(L)) {
+    const item = document.createElement("div"); item.className = "pitem";
+    const th = renderPage(L, page, art, 24);
+    th.className = "thumb";
+    const name = document.createElement("span"); name.textContent = page.name;
+    const btn = document.createElement("button"); btn.type = "button"; btn.className = "btn small"; btn.textContent = "Download";
+    btn.addEventListener("click", async () => {
+      try {
+        const full = await fullArt();
+        showVeil(`Rendering ${page.name}…`); await nextFrame();
+        downloadBlob(new Blob([await pageBytes(L, page, full, currentDpi())], { type: "image/png" }), page.name);
+      } catch (err) { console.warn(err); alert("Rendering failed – try a lower DPI."); }
+      finally { hideVeil(); }
+    });
+    item.append(th, name, btn); box.appendChild(item);
+  }
+});
+
+// Print all: each page is an <img> exactly one A4 sheet in size; @page removes browser margins.
+let printUrls = [];
+$("printBtn").addEventListener("click", async () => {
+  const L = EX.L;
+  if (!L || L.error || !S.source) return;
+  if (!confirm("In the print dialog: set Scale to 100% / Actual size and Margins to None.\n\nRender pages and open the print dialog?")) return;
+  // Previous print pages are only cleared now: on Android, print() can return before the page is captured.
+  printUrls.forEach(u => URL.revokeObjectURL(u)); printUrls = [];
+  const area = $("printArea"); area.innerHTML = "";
+  const land = L.orient === "landscape", imgs = [];
+  const ok = await withPages(bytes => {
+    const url = URL.createObjectURL(new Blob([bytes], { type: "image/png" })); printUrls.push(url);
+    const img = new Image(); img.src = url; img.alt = "";
+    img.style.width = land ? "297mm" : "210mm"; img.style.height = land ? "210mm" : "297mm";
+    area.appendChild(img); imgs.push(img);
+  });
+  if (!ok) return;
+  $("pageStyle").textContent = `@page { size: A4 ${land ? "landscape" : "portrait"}; margin: 0; }`;
+  try { await Promise.all(imgs.map(i => i.decode())); } catch (e) { /* print anyway */ }
+  window.print();
+});
+
+// ---------- Self-test (run haldiSelfTest() in the console, or open the page with #selftest) ----------
+async function haldiSelfTest() {
+  const base = { marginMM: 8, overlapMM: 10, orient: "auto", copies: false, caseB: "tile" };
+  const T = (name, o, check) => { const L = computeLayout({ ...base, ...o }); let pass = false, why = ""; try { why = check(L) || ""; pass = !why; } catch (e) { why = e.message; } return { name, result: L.error || L.summary, warnings: (L.warnings || []).join(" "), pass, why }; };
+  const want = (L, kind, orient, cols, rows) => {
+    if (L.error) return "unexpected error";
+    if (L.kind !== kind) return `kind ${L.kind} ≠ ${kind}`;
+    if (L.orient !== orient) return `orient ${L.orient} ≠ ${orient}`;
+    if (cols && (L.cols !== cols || L.rows !== rows)) return `${L.cols}×${L.rows} ≠ ${cols}×${rows}`;
+  };
+  const rows = [
+    T("15×20 cm", { wMM: 150, hMM: 200 }, L => {
+      const G = pixelGeometry(L, 200), o = G.copies[0];
+      return want(L, "single", "portrait") || (G.canvasW !== 1181 || G.canvasH !== 1575 ? `art ${G.canvasW}×${G.canvasH}px` : "")
+        || (Math.abs(o.x * 2 + G.canvasW - G.pageW) > 1 || Math.abs(o.y * 2 + G.canvasH - G.pageH) > 1 ? "not centred" : "");
+    }),
+    T("25×18 cm", { wMM: 250, hMM: 180 }, L => want(L, "single", "landscape")),
+    T("20×28 cm (8 mm margin)", { wMM: 200, hMM: 280 }, L => want(L, "tiles", "portrait") || (!L.caseB ? "no Case B warning" : "")),
+    T("20×28 cm (shrink to 3 mm)", { wMM: 200, hMM: 280, caseB: "shrink" }, L => want(L, "single", "portrait")),
+    T("10×14 cm, copies on", { wMM: 100, hMM: 140, copies: true }, L => want(L, "single", "landscape") || (L.copyCount !== 2 ? `${L.copyCount} copies` : "")),
+    T("21×29.7 cm", { wMM: 210, hMM: 297 }, L => (!L.caseB ? "no Case B warning" : "") || (L.kind !== "tiles" ? "not tiled by default" : "")),
+    T("30×40 cm", { wMM: 300, hMM: 400 }, L => want(L, "tiles", "portrait", 2, 2)),
+    T("45×60 cm", { wMM: 450, hMM: 600 }, L => want(L, "tiles", "landscape", 2, 4)),
+    T("60×90 cm", { wMM: 600, hMM: 900 }, L => want(L, "tiles", "landscape", 3, 5)),
+    T("4×4 cm", { wMM: 40, hMM: 40 }, L => (L.error ? "" : "not rejected")),
+  ];
+
+  // Pixel checks with a synthetic drawing (random black curves on white).
+  const src = document.createElement("canvas"); src.width = 750; src.height = 1000;
+  const sx = src.getContext("2d"); sx.fillStyle = "#fff"; sx.fillRect(0, 0, 750, 1000);
+  sx.strokeStyle = "#000"; sx.lineWidth = 6; sx.strokeRect(3, 3, 744, 994);
+  let seed = 7; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < 60; i++) { sx.lineWidth = 2 + rnd() * 6; sx.beginPath(); sx.moveTo(rnd() * 750, rnd() * 1000); sx.bezierCurveTo(rnd() * 750, rnd() * 1000, rnd() * 750, rnd() * 1000, rnd() * 750, rnd() * 1000); sx.stroke(); }
+  const art = { src, srcW: 750, srcH: 1000, strokes: [], mirror: false, fit: "fill", cropX: 0.5, cropY: 0.5 };
+  const px = c => new Uint32Array(c.getContext("2d").getImageData(0, 0, c.width, c.height).data.buffer);
+
+  // Overlaps: right strip of R1-C1 vs left strip of R1-C2, bottom strip of R1-C1 vs top strip of R2-C1.
+  { const L = computeLayout({ ...base, wMM: 600, hMM: 900 }), G = pixelGeometry(L, 200);
+    const A = renderPage(L, { kind: "page", n: 1, r: 0, c: 0 }, art, 200), B = renderPage(L, { kind: "page", n: 2, r: 0, c: 1 }, art, 200), C = renderPage(L, { kind: "page", n: 4, r: 1, c: 0 }, art, 200);
+    const a = px(A), b = px(B), c = px(C), W = G.pageW, m = G.m;
+    let diffH = 0, diffV = 0, blackH = 0, blackV = 0;
+    for (let y = m; y < m + G.printH; y++) for (let x = 0; x < G.ovW; x++) { const p = a[y * W + m + G.printW - G.ovW + x], q = b[y * W + m + x]; if (p !== q) diffH++; if (p === 0xFF000000) blackH++; }
+    for (let y = 0; y < G.ovH; y++) for (let x = m; x < m + G.printW; x++) { const p = a[(m + G.printH - G.ovH + y) * W + x], q = c[(m + y) * W + x]; if (p !== q) diffV++; if (p === 0xFF000000) blackV++; }
+    rows.push({ name: "Overlap pixels identical (60×90, 200 DPI)", result: `side-by-side: ${diffH} differing px (${blackH} black); stacked: ${diffV} differing px (${blackV} black); overlap ${G.ovW}×${G.ovH}px`, pass: diffH === 0 && diffV === 0 && blackH > 0 && blackV > 0, why: "" });
+    for (const k of [A, B, C]) k.width = k.height = 0;
+  }
+  // True size: black pixels of a 15×20 cm page (no marks) span exactly 1181×1575 px; scale bar = 394 px.
+  { const L = computeLayout({ ...base, wMM: 150, hMM: 200 }), page = { kind: "page", n: 1, r: 0, c: 0 };
+    const P = renderPage(L, page, art, 200, false), p = px(P), W = P.width;
+    let x0 = W, y0 = P.height, x1 = -1, y1 = -1;
+    for (let i = 0; i < p.length; i++) if (p[i] === 0xFF000000) { const x = i % W, y = (i - x) / W; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    rows.push({ name: "15×20 cm art printed size", result: `${x1 - x0 + 1}×${y1 - y0 + 1}px at (${x0},${y0}) on ${W}×${P.height}`, pass: x1 - x0 + 1 === 1181 && y1 - y0 + 1 === 1575, why: "" });
+    const M = renderPage(L, page, art, 200), sb = M.info.scaleBar, q = px(M), rowY = sb.y + (sb.h >> 1);
+    let run = 0, best = 0;
+    for (let x = 0; x < M.width; x++) { const v = q[rowY * M.width + x]; run = (v & 0xFFFFFF) === 0x777777 ? run + 1 : 0; best = Math.max(best, run); }
+    rows.push({ name: "5 cm scale bar at 200 DPI", result: `${best} px measured`, pass: best === 394, why: "" });
+    const bytes = await pageBytes(L, page, art, 200), d = pngDpi(bytes);
+    rows.push({ name: "PNG pHYs chunk", result: d ? `${d.x.toFixed(1)} × ${d.y.toFixed(1)} DPI, unit ${d.unit}` : "missing", pass: !!d && Math.round(d.x) === 200 && d.unit === 1, why: "" });
+    P.width = P.height = M.width = M.height = 0;
+  }
+  console.table(rows.map(r => ({ test: r.name, result: r.result, warnings: r.warnings || "", pass: r.pass ? "✔" : "✘ " + r.why })));
+  const failed = rows.filter(r => !r.pass).length;
+  console.log(failed ? `haldiSelfTest: ${failed} FAILED` : "haldiSelfTest: all passed");
+  return rows;
+}
+window.haldiSelfTest = haldiSelfTest;
+updateExport();
+if (location.hash === "#selftest") haldiSelfTest();
+</script>
+</body>
+</html>
