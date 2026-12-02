@@ -76,35 +76,48 @@
   }
   body.dragging .drop, body.dragging .viewport { outline: 3px solid var(--haldi); outline-offset: 2px; }
 
-  /* ---------- previews ---------- */
-  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
-  .bar .grow { flex: 1; }
-  .previews { display: grid; gap: 12px; grid-template-columns: 1fr; }
-  @media (min-width: 900px) { .previews { grid-template-columns: 1fr 1fr; } }
-  .pane { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; box-shadow: var(--shadow); min-width: 0; }
-  .pane figcaption { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: .9rem; margin: 0 2px 8px; }
-  .frame, .viewport {
-    position: relative; overflow: hidden; border-radius: 10px; height: 320px;
-    background: #f2efe7 repeating-conic-gradient(#ece7db 0 25%, transparent 0 50%) 0 0 / 20px 20px;
+  /* ---------- workspace: sticky preview + tabbed controls ---------- */
+  .workspace { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+  .viewer {
+    position: sticky; top: 0; z-index: 5; background: var(--bg);
+    margin: 0 -12px; padding: 6px 12px 8px; border-bottom: 1px solid var(--line);
   }
-  .frame canvas { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
-  .viewport { touch-action: none; cursor: grab; }
+  .vhead { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+  .vhead .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .viewport {
+    position: relative; overflow: hidden; border-radius: 10px; height: 44vh; height: 44dvh; min-height: 220px;
+    background: #f2efe7 repeating-conic-gradient(#ece7db 0 25%, transparent 0 50%) 0 0 / 20px 20px;
+    touch-action: none; cursor: grab;
+  }
   .viewport.draw { cursor: crosshair; }
   .stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
   .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   #cmp { pointer-events: none; }
   #cmpLine { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.35); pointer-events: none; display: none; }
+  #cropRect { position: absolute; display: none; pointer-events: none; outline: 2px solid #fff; box-shadow: 0 0 0 1px #000, 0 0 0 9999px rgba(0,0,0,.45); }
   .hud { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 6px; align-items: center; }
   .hud span, .hud button { background: rgba(255,255,255,.92); border: 1px solid var(--line); border-radius: 8px; font-size: .8rem; font-weight: 600; padding: 6px 8px; }
-  .hud button { min-height: 36px; cursor: pointer; }
-  .busy { font-size: .78rem; color: var(--muted); font-weight: 500; }
-  .tools { display: grid; gap: 10px; margin-top: 10px; }
-  .tools .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .tools .row .grow { flex: 1 1 160px; min-width: 140px; }
+  .hud button { min-height: 36px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .cropbar { position: absolute; left: 8px; right: 8px; top: 8px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; background: rgba(255,255,255,.95); border-radius: 10px; padding: 6px 8px; font-size: .85rem; font-weight: 600; }
+  .cropbar .grow { flex: 1; }
+  .busy { font-size: .78rem; color: var(--muted); font-weight: 500; white-space: nowrap; }
+  .toolbar { display: flex; gap: 6px; margin-top: 8px; overflow-x: auto; scrollbar-width: none; }
+  .toolbar::-webkit-scrollbar { display: none; }
+  .toolbar .seg { flex: none; }
+  .toolbar .seg button { min-width: 0; padding: 0 11px; }
+  .panel { min-width: 0; }
+  .tabs { display: flex; gap: 4px; background: #efeadd; border-radius: 12px; padding: 4px; margin-bottom: 10px; }
+  .tabs button { flex: 1; min-height: 44px; border: 0; border-radius: 9px; background: none; font-weight: 700; font-size: .92rem; cursor: pointer; touch-action: manipulation; }
+  .tabs button[aria-selected="true"] { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .tip { font-size: .85rem; color: var(--muted); margin-top: 6px; }
+  @media (min-width: 900px) {
+    .workspace { grid-template-columns: minmax(0, 1fr) 400px; gap: 16px; }
+    .viewer { top: 12px; margin: 0; padding: 0; border: 0; }
+    .viewport { height: calc(100vh - 140px); height: calc(100dvh - 140px); }
+  }
 
   /* ---------- cards & controls ---------- */
-  .cards { display: grid; gap: 12px; margin-top: 12px; grid-template-columns: 1fr; }
-  @media (min-width: 900px) { .cards { grid-template-columns: 1.2fr 1fr; } }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); min-width: 0; }
   .field { display: grid; gap: 2px; margin-bottom: 8px; }
   .field .lab { display: flex; justify-content: space-between; font-size: .9rem; font-weight: 600; }
@@ -170,89 +183,108 @@
     <p class="muted">Front-facing, well-lit photos work best. Processing happens on your device.</p>
   </section>
 
-  <main id="app" hidden>
-    <div class="bar">
-      <label class="btn">Change photo<input id="file2" type="file" accept="image/*" hidden></label>
-      <span class="muted grow" id="info"></span>
-    </div>
-
-    <section class="previews">
-      <figure class="pane">
-        <figcaption>Original</figcaption>
-        <div class="frame" id="origFrame"><canvas id="origCanvas"></canvas></div>
-      </figure>
-
-      <figure class="pane">
-        <figcaption>Line art <span class="busy" id="busy"></span></figcaption>
-        <div class="viewport" id="vp">
-          <div class="stage" id="stage">
-            <div id="frameBg"></div>
-            <canvas id="view"></canvas>
-            <canvas id="cmp"></canvas>
-            <div id="cmpLine"></div>
-            <div id="frame"></div>
-          </div>
-          <div class="hud"><span id="zoomLbl">100%</span><button id="zoomFit" type="button">Fit</button></div>
+  <main id="app" class="workspace" hidden>
+    <!-- Preview stays on screen (sticky) while the controls scroll -->
+    <section class="viewer">
+      <div class="vhead">
+        <label class="btn small">Change photo<input id="file2" type="file" accept="image/*" hidden></label>
+        <span class="muted grow" id="info"></span>
+        <span class="busy" id="busy"></span>
+      </div>
+      <div class="viewport" id="vp">
+        <div class="stage" id="stage">
+          <div id="frameBg"></div>
+          <canvas id="view"></canvas>
+          <canvas id="cmp"></canvas>
+          <div id="cmpLine"></div>
+          <div id="frame"></div>
+          <div id="cropRect"></div>
         </div>
-        <div class="tools">
-          <div class="row">
-            <div class="seg" role="group" aria-label="Tool">
-              <button type="button" data-tool="move" aria-pressed="true">Move</button>
-              <button type="button" data-tool="pen" aria-pressed="false">Pen</button>
-              <button type="button" data-tool="eraser" aria-pressed="false">Eraser</button>
-            </div>
-            <div class="seg" role="group" aria-label="History">
-              <button type="button" id="undo" disabled title="Undo (Ctrl+Z)">↶ Undo</button>
-              <button type="button" id="redo" disabled title="Redo (Ctrl+Y)">↷ Redo</button>
-            </div>
-            <button type="button" class="btn small" id="clearEdits">Clear edits</button>
-          </div>
-          <div class="row">
-            <div class="field grow" style="margin:0">
-              <div class="lab"><span>Brush size</span><output id="brushOut">12 px</output></div>
-              <input type="range" id="brush" min="2" max="60" step="1" value="12">
-            </div>
-            <div class="field grow" style="margin:0">
-              <div class="lab"><span>Compare with original</span><output id="cmpOut">0%</output></div>
-              <input type="range" id="cmpRange" min="0" max="100" step="1" value="0">
-            </div>
-          </div>
-          <div class="row">
-            <label class="check"><input type="checkbox" id="haldi"> Haldi preview (turmeric + red lines)</label>
-            <label class="check"><input type="checkbox" id="showFrame" checked> Show canvas frame</label>
-          </div>
-          <p class="muted">Two fingers (or mouse wheel) zoom &amp; pan. Pen/Eraser edits stay when you change sliders.</p>
+        <div class="cropbar" id="cropBar" hidden>
+          <span class="grow" id="cropMsg">Drag over the people you want to keep</span>
+          <button type="button" class="btn small primary" id="cropApply" disabled>Apply crop</button>
+          <button type="button" class="btn small" id="cropCancel">Cancel</button>
         </div>
-      </figure>
+        <div class="hud"><button id="holdOrig" type="button" title="Hold to see the original photo">Original</button><span id="zoomLbl">100%</span><button id="zoomFit" type="button">Fit</button></div>
+      </div>
+      <div class="toolbar">
+        <div class="seg" role="group" aria-label="Tool">
+          <button type="button" data-tool="move" aria-pressed="true">Move</button>
+          <button type="button" data-tool="pen" aria-pressed="false">Pen</button>
+          <button type="button" data-tool="eraser" aria-pressed="false">Eraser</button>
+          <button type="button" data-tool="keep" aria-pressed="false" title="Draw a loop around the people; everything outside turns white">Keep area</button>
+          <button type="button" data-tool="crop" aria-pressed="false">Crop</button>
+        </div>
+        <div class="seg" role="group" aria-label="History">
+          <button type="button" id="undo" disabled title="Undo (Ctrl+Z)">↶</button>
+          <button type="button" id="redo" disabled title="Redo (Ctrl+Y)">↷</button>
+        </div>
+      </div>
     </section>
 
-    <section class="cards">
-      <div class="card">
-        <h2>Adjust</h2>
+    <section class="panel">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" data-tab="adjust" aria-selected="true">Adjust</button>
+        <button type="button" role="tab" data-tab="touch" aria-selected="false">Touch up</button>
+        <button type="button" role="tab" data-tab="print" aria-selected="false">Print</button>
+      </div>
+
+      <div class="card" data-panel="adjust">
         <div class="grid2">
           <div><span class="sub">Preset</span>
             <select id="preset">
-              <option value="clean">Portrait – clean</option>
-              <option value="detailed">Portrait – detailed</option>
+              <option value="aiColor">✨ AI coloring book (best)</option>
+              <option value="aiSketch">✨ AI sketch (pencil)</option>
+              <option value="color">Coloring book (classic)</option>
+              <option value="detailed">Coloring book – detailed / small faces</option>
+              <option value="sketch">Hand-drawn sketch (classic)</option>
               <option value="bold">Bold stencil</option>
               <option value="custom" disabled>Custom</option>
             </select>
           </div>
-          <div><span class="sub">Method</span>
+          <div><span class="sub">Style</span>
             <select id="mode">
-              <option value="xdog">XDoG (smooth outlines)</option>
+              <option value="ai-contour">✨ AI coloring book</option>
+              <option value="ai-anime">✨ AI sketch</option>
+              <option value="outline">Coloring book (thin even lines)</option>
+              <option value="sketch">Sketch (tapered lines)</option>
+              <option value="xdog">Marker (raw XDoG edges)</option>
               <option value="sobel">Sobel (simple)</option>
             </select>
           </div>
         </div>
+        <p class="tip" id="aiNote" hidden></p>
         <div id="sliders" style="margin-top:12px"></div>
-        <label class="check"><input type="checkbox" id="fill"> Fill dark areas (beard, hair, dark clothes)</label>
+        <label class="check" id="pencilRow" hidden><input type="checkbox" id="pencil"> Keep pencil shading (grey, as drawn — good for carbon-paper tracing)</label>
+        <label class="check"><input type="checkbox" id="fill"> Fill dark areas (hair, beard)</label>
         <div id="fillSlider"></div>
         <button type="button" class="btn" id="reset">Reset to default</button>
+        <p class="tip" id="aiTip">✨ AI styles draw the photo with a small AI model that runs on this device (the photo is never uploaded). The first use downloads the model (~17 MB + 15 MB runtime) and drawing takes 10–30 s; after that, sliders are instant. Crop first, then let it draw.</p>
+        <p class="tip">Faces too empty or too busy? <strong>Crop</strong> to the people first (bigger faces = cleaner lines), try the <strong>detailed</strong> preset, use <strong>Keep area</strong> to wipe a busy background, and raise <strong>Ignore texture</strong> for checked or striped clothes.</p>
       </div>
 
-      <div class="card">
-        <h2>Print at true size</h2>
+      <div class="card" data-panel="touch" hidden>
+        <div class="stack">
+          <div class="field" style="margin:0">
+            <div class="lab"><span>Brush size (Pen / Eraser)</span><output id="brushOut">12 px</output></div>
+            <input type="range" id="brush" min="2" max="60" step="1" value="12">
+          </div>
+          <p class="tip" style="margin:0"><strong>Keep area:</strong> draw one loop around the people — everything outside becomes white. <strong>Crop:</strong> drag a box; it re-processes just that part at full detail.</p>
+          <div class="row">
+            <button type="button" class="btn small" id="clearEdits">Clear edits</button>
+            <button type="button" class="btn small" id="resetCrop" disabled>Undo crop (full photo)</button>
+          </div>
+          <div class="field" style="margin:0">
+            <div class="lab"><span>Compare with original</span><output id="cmpOut">0%</output></div>
+            <input type="range" id="cmpRange" min="0" max="100" step="1" value="0">
+          </div>
+          <label class="check"><input type="checkbox" id="haldi"> Haldi preview (turmeric + red lines)</label>
+          <label class="check"><input type="checkbox" id="showFrame" checked> Show canvas frame</label>
+          <p class="muted">Two fingers (or mouse wheel) zoom &amp; pan. Edits stay when you change sliders.</p>
+        </div>
+      </div>
+
+      <div class="card" data-panel="print" hidden>
         <div class="stack">
           <div><span class="sub">Canvas size</span>
             <select id="canvasPreset">
@@ -327,6 +359,7 @@
       <li>Use a front-facing, well-lit photo; fewer thick lines work better than many thin ones.</li>
     </ol>
   </details>
+  <p class="muted" style="font-size:.75rem;margin:14px 2px 0">AI styles use the <a href="https://github.com/carolineec/informative-drawings">Informative Drawings</a> model (Chan, Durand &amp; Isola, CVPR 2022, MIT licence; ONNX export by x-Liola-x) running locally with <a href="https://onnxruntime.ai/">ONNX Runtime Web</a> (MIT). Licences are in the <code>models/</code> and <code>vendor/</code> folders.</p>
 </div>
 
 <div id="veil">Working…</div>
@@ -452,9 +485,9 @@ function hysteresis(a, b, bin, w, h, strong, weak) {
   return bin;
 }
 
-// Step 5: remove connected black components (8-connected) smaller than minSize pixels.
-function removeSpecks(bin, w, h, minSize) {
-  if (minSize <= 1) return bin;
+// Step 5: remove connected black components (8-connected) smaller than minSize (or larger than maxSize) pixels.
+function removeSpecks(bin, w, h, minSize, maxSize = Infinity) {
+  if (minSize <= 1 && maxSize === Infinity) return bin;
   const n = w * h, seen = new Uint8Array(n), stack = new Int32Array(n), comp = new Int32Array(n);
   for (let s = 0; s < n; s++) {
     if (!bin[s] || seen[s]) continue;
@@ -471,7 +504,7 @@ function removeSpecks(bin, w, h, minSize) {
         }
       }
     }
-    if (cn < minSize) for (let j = 0; j < cn; j++) bin[comp[j]] = 0;
+    if (cn < minSize || cn > maxSize) for (let j = 0; j < cn; j++) bin[comp[j]] = 0;
   }
   return bin;
 }
@@ -515,9 +548,24 @@ function lineArt(rgba, w, h, p) {
   // Step 2: grayscale with contrast/brightness
   const gray = toGray(rgba, w, h, p.contrast, p.brightness);
 
-  // Step 2b: edge-preserving smoothing flattens skin, hair and fabric texture but keeps outlines.
   const tmp = new Float32Array(n), g1 = new Float32Array(n);
+
+  // Step 2a: texture map. Fine checks, stripes and print patterns give lots of small-scale contrast
+  // everywhere in a patch; a single outline doesn't. tex = local average of that fine detail.
+  let tex = null;
+  if (p.texture > 0 && p.mode !== "sobel") {
+    tex = new Float32Array(n);
+    gaussianBlur(gray, tex, tmp, w, h, Math.max(0.7, unit));
+    for (let i = 0; i < n; i++) tex[i] = Math.abs(gray[i] - tex[i]);
+    gaussianBlur(tex, tex, tmp, w, h, 4 * sigma);
+  }
+
+  // Step 2b: edge-preserving smoothing flattens skin, hair and fabric texture but keeps outlines.
   for (let it = 0; it < 2; it++) bilateralPass(gray, tmp, w, h, 1.5 * sigma, 0.12);
+
+  // Step 3c (drawing styles): flow-based DoG on the smoothed image, before its buffer is reused.
+  const flowD = (p.mode === "outline" || p.mode === "sketch") && p.flow !== 0
+    ? flowDoG(gray, w, h, sigma, (p.flow || 3) * unit, unit) : null;
 
   // Step 3a: two Gaussian scales. g2 (σ·1.6) is made by blurring g1 further (σ² adds), reusing buffers.
   gaussianBlur(gray, g1, tmp, w, h, sigma);
@@ -547,12 +595,30 @@ function lineArt(rgba, w, h, p) {
     // Hysteresis (as in Canny): weak responses are kept only where they connect to a strong one,
     // so outlines stay continuous instead of breaking into dashes, while isolated skin texture is dropped.
     const eps = 0.006 + 0.11 * Math.pow(1 - s, 2);
-    hysteresis(g2, g1, bin, w, h, eps, eps * HYST);
+    // Ignore texture: raise the threshold where the texture map is busy (compare against g1 + k·tex).
+    let base = g1;
+    if (tex) {
+      const k = (p.texture / 100) * 0.4;
+      for (let i = 0; i < n; i++) tex[i] = g1[i] + k * tex[i];
+      base = tex;
+    }
+    let resp = g2;
+    if (flowD) {
+      // Coherent lines for the drawing styles. hysteresis() compares resp − base, so feed it
+      // resp = g1 + D to keep the texture adjustment (base = g1 + k·tex) working.
+      for (let i = 0; i < n; i++) flowD[i] += g1[i];
+      resp = flowD;
+    }
+    hysteresis(resp, base, bin, w, h, eps, eps * HYST);
   }
 
   // Step 5: drop specks smaller than N pixels
-  const minSize = Math.round(p.speck * unit * unit);
+  const vector = p.mode === "outline" || p.mode === "sketch";
+  const minSize = Math.round((vector ? Math.min(p.speck, 20) : p.speck) * unit * unit);
   removeSpecks(bin, w, h, minSize);
+
+  // Coloring-book and sketch styles continue as smooth vector strokes (steps 8–10).
+  if (vector) return vectorize(bin, g1, g2, w, h, p, unit, 0.006 + 0.11 * Math.pow(1 - s, 2), sigma);
 
   // Step 6: thicken lines
   bin = dilate(bin, w, h, Math.round(p.thick * unit));
@@ -564,22 +630,367 @@ function lineArt(rgba, w, h, p) {
     removeSpecks(fillMask, w, h, Math.max(minSize * 4, Math.round(150 * unit * unit)));
     for (let i = 0; i < n; i++) bin[i] |= fillMask[i];
   }
+  return { kind: "raster", w, h, bin };
+}
+
+// Step 8: thin the edge mask to 1-px centre lines (Zhang–Suen thinning). Modifies `bin`.
+function thin(bin, w, h) {
+  for (let x = 0; x < w; x++) { bin[x] = 0; bin[(h - 1) * w + x] = 0; }
+  for (let y = 0; y < h; y++) { bin[y * w] = 0; bin[y * w + w - 1] = 0; }
+  const del = new Int32Array(w * h);
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (let pass = 0; pass < 2; pass++) {
+      let nd = 0;
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1, i = y * w + 1; x < w - 1; x++, i++) {
+          if (!bin[i]) continue;
+          const p2 = bin[i - w], p3 = bin[i - w + 1], p4 = bin[i + 1], p5 = bin[i + w + 1];
+          const p6 = bin[i + w], p7 = bin[i + w - 1], p8 = bin[i - 1], p9 = bin[i - w - 1];
+          const B = p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9;
+          if (B < 2 || B > 6) continue;
+          const A = (!p2 & p3) + (!p3 & p4) + (!p4 & p5) + (!p5 & p6) + (!p6 & p7) + (!p7 & p8) + (!p8 & p9) + (!p9 & p2);
+          if (A !== 1) continue;
+          if (pass === 0 ? (p2 & p4 & p6) || (p4 & p6 & p8) : (p2 & p4 & p8) || (p2 & p6 & p8)) continue;
+          del[nd++] = i;
+        }
+      }
+      for (let k = 0; k < nd; k++) bin[del[k]] = 0;
+      if (nd) changed = true;
+    }
+  }
+  return bin;
+}
+
+// Step 9: trace the skeleton into polylines. Paths run between "nodes" (line ends and junctions);
+// closed loops are traced separately. Each path records whether its ends are free line ends.
+// A pixel is a junction when its ring of 8 neighbours switches 0→1 three or more times (crossing
+// number), not merely when it has 3 neighbours — so staircase corners don't chop lines into scraps.
+const RING = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];
+const WALK = [[0, -1], [1, 0], [0, 1], [-1, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]]; // straight steps first
+function tracePaths(sk, w, h) {
+  const n = w * h, deg = new Uint8Array(n), seen = new Uint8Array(n), paths = [];
+  const ring = RING.map(([dx, dy]) => dy * w + dx), off = WALK.map(([dx, dy]) => dy * w + dx);
+  for (let i = 0; i < n; i++) {
+    if (!sk[i]) continue;
+    let cnt = 0, cross = 0;
+    for (let k = 0; k < 8; k++) { const a = sk[i + ring[k]] || 0, b = sk[i + ring[(k + 1) & 7]] || 0; cnt += a; if (!a && b) cross++; }
+    deg[i] = cnt === 0 ? 0 : cnt === 1 ? 1 : cross >= 3 ? 3 : 2; // 0 lone, 1 end, 2 line, 3 junction
+  }
+  const isNode = i => deg[i] !== 2;
+  const walk = (start, first) => {
+    const pts = [start, first];
+    let prev = start, cur = first;
+    if (isNode(first)) return pts;
+    seen[first] = 1;
+    for (;;) {
+      let next = -1;
+      for (const o of off) {
+        const r = cur + o;
+        if (r === prev || !sk[r]) continue;
+        if (isNode(r)) { if (r !== start || pts.length > 3) { next = r; break; } continue; }
+        if (!seen[r]) { next = r; break; }
+      }
+      if (next < 0) break;
+      pts.push(next);
+      if (isNode(next)) break;
+      seen[next] = 1; prev = cur; cur = next;
+    }
+    return pts;
+  };
+  for (let i = 0; i < n; i++) {
+    if (!sk[i] || !isNode(i) || deg[i] === 0) continue;
+    for (const o of off) {
+      const q = i + o;
+      if (!sk[q] || seen[q]) continue;
+      if (isNode(q)) { if (q > i) paths.push({ idx: [i, q], freeA: deg[i] === 1, freeB: deg[q] === 1 }); continue; }
+      const pts = walk(i, q), last = pts[pts.length - 1];
+      paths.push({ idx: pts, freeA: deg[i] === 1, freeB: isNode(last) ? deg[last] === 1 : true });
+    }
+  }
+  for (let i = 0; i < n; i++) { // closed loops (no nodes at all)
+    if (!sk[i] || seen[i] || isNode(i)) continue;
+    seen[i] = 1;
+    const q = off.map(o => i + o).find(r => sk[r] && !seen[r]);
+    if (q === undefined) continue;
+    const pts = walk(i, q); pts.push(i);
+    paths.push({ idx: pts, freeA: false, freeB: false, closed: true });
+  }
+  return paths;
+}
+
+/** Smooths a polyline (endpoints fixed) with a few [1 2 1] passes, then drops near-collinear points. */
+function smoothPath(xs, ys, passes) {
+  const m = xs.length;
+  for (let it = 0; it < passes; it++) {
+    let px = xs[0], py = ys[0];
+    for (let j = 1; j < m - 1; j++) {
+      const nx = (px + 2 * xs[j] + xs[j + 1]) / 4, ny = (py + 2 * ys[j] + ys[j + 1]) / 4;
+      px = xs[j]; py = ys[j]; xs[j] = nx; ys[j] = ny;
+    }
+  }
+}
+
+// Steps 8–10 for the vector styles: thin → trace → drop short scraps → smooth → stroke widths.
+// Returns resolution-independent strokes (in working pixels) plus an optional soft fill mask.
+function vectorize(bin, g1, g2, w, h, p, unit, eps, sigma) {
+  const n = w * h;
+  thin(bin, w, h);
+  const minLen = (p.speck / 3) * unit, smoothPasses = Math.max(3, Math.round(8 * unit));
+  const base = Math.max(0.5, p.thick * unit), taperLen = 14 * unit, sketch = p.mode === "sketch";
+  const paths = [];
+  for (const P of tracePaths(bin, w, h)) {
+    const m = P.idx.length;
+    const xs = new Float32Array(m), ys = new Float32Array(m), st = new Float32Array(m);
+    let len = 0;
+    for (let j = 0; j < m; j++) {
+      const i = P.idx[j], x = i % w, y = (i - x) / w;
+      xs[j] = x + 0.5; ys[j] = y + 0.5; st[j] = g2[i] - g1[i];
+      if (j) len += Math.hypot(xs[j] - xs[j - 1], ys[j] - ys[j - 1]);
+    }
+    // Short bits: drop scraps that hang free; keep short links between two junctions (they join lines).
+    if (len < minLen && (P.freeA || P.freeB || P.closed)) continue;
+    if (m > 2) smoothPath(xs, ys, smoothPasses);
+    let wd;
+    if (sketch) {
+      // Hand-drawn weight: stronger edges are bolder; free ends taper like a brush lifting off.
+      wd = new Float32Array(m);
+      let d = 0;
+      const cum = new Float32Array(m);
+      for (let j = 1; j < m; j++) cum[j] = (d += Math.hypot(xs[j] - xs[j - 1], ys[j] - ys[j - 1]));
+      for (let j = 0; j < m; j++) {
+        let a = 0, c = 0;
+        for (let k = Math.max(0, j - 3); k <= Math.min(m - 1, j + 3); k++) { a += st[k]; c++; }
+        const strength = Math.min(1, Math.max(0, a / c / (eps * 3)));
+        let t = 1;
+        if (P.freeA) t = Math.min(t, 0.3 + 0.7 * Math.min(1, cum[j] / taperLen));
+        if (P.freeB) t = Math.min(t, 0.3 + 0.7 * Math.min(1, (d - cum[j]) / taperLen));
+        wd[j] = base * (0.6 + 0.9 * strength) * t;
+      }
+    }
+    paths.push({ xs, ys, wd, width: base });
+  }
+  // Step 7 (vector styles): optional dark fill (hair) as a soft-edged mask
+  // so it upsamples smoothly for print. Dark patches bigger than ~8% of the photo (suits, dark
+  // backgrounds) are skipped.
+  const m = new Float32Array(n), tmp = new Float32Array(n);
+  let dark = null;
+  if (p.fill) {
+    dark = new Uint8Array(n);
+    const thr = p.fillThr / 100;
+    for (let i = 0; i < n; i++) if (g2[i] < thr) dark[i] = 1;
+    removeSpecks(dark, w, h, Math.round(150 * unit * unit), Math.round(n * 0.08));
+  }
+  let any = false;
+  if (dark) for (let i = 0; i < n; i++) if (dark[i]) { m[i] = 1; any = true; }
+  let fill = null;
+  if (any) {
+    gaussianBlur(m, m, tmp, w, h, Math.max(0.8, 1.2 * unit));
+    fill = new Uint8Array(n);
+    for (let i = 0; i < n; i++) { const a = (m[i] - 0.5) * 3 + 0.5; fill[i] = a <= 0 ? 0 : a >= 1 ? 255 : Math.round(a * 255); }
+  }
+  return { kind: "vector", w, h, paths, fill };
+}
+
+/** Binary erosion by a disc of radius r (dilate the background). */
+function erode(bin, w, h, r) {
+  if (r < 1) return bin.slice();
+  const inv = new Uint8Array(w * h);
+  for (let i = 0; i < inv.length; i++) inv[i] = bin[i] ? 0 : 1;
+  const d = dilate(inv, w, h, r);
+  for (let i = 0; i < d.length; i++) d[i] = d[i] ? 0 : 1;
+  return d;
+}
+
+// Step 3c: flow-based DoG (Kang, Lee & Chui, "Coherent Line Drawing", 2007).
+// 1) Edge tangent flow from a smoothed structure tensor: the local stroke direction at every pixel.
+// 2) A 1-D DoG across the flow (along the gradient), then 3) a Gaussian average ALONG the flow.
+// Responses that line up into strokes (brows, lids, lips, jaw, hair strands) reinforce each other;
+// pores, stubble and fabric texture don't, so they fade. Returns D > 0 on the dark side of edges.
+function flowDoG(G, w, h, sigma, sigmaM, unit) {
+  const n = w * h, tmp = new Float32Array(n);
+  // Structure tensor (Sobel gradients), smoothed so the flow is coherent.
+  const E = new Float32Array(n), F = new Float32Array(n), Gt = new Float32Array(n);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const i = y * w + x;
+    const gx = (G[i - w + 1] + 2 * G[i + 1] + G[i + w + 1]) - (G[i - w - 1] + 2 * G[i - 1] + G[i + w - 1]);
+    const gy = (G[i + w - 1] + 2 * G[i + w] + G[i + w + 1]) - (G[i - w - 1] + 2 * G[i - w] + G[i - w + 1]);
+    E[i] = gx * gx; F[i] = gx * gy; Gt[i] = gy * gy;
+  }
+  const sc = Math.max(1, 2 * unit);
+  gaussianBlur(E, E, tmp, w, h, sc); gaussianBlur(F, F, tmp, w, h, sc); gaussianBlur(Gt, Gt, tmp, w, h, sc);
+  // Tangent (tx, ty) = direction of least change. Reuse E/F as storage.
+  const TX = E, TY = F;
+  for (let i = 0; i < n; i++) {
+    const a = E[i], b = F[i], c = Gt[i];
+    const th = 0.5 * Math.atan2(2 * b, a - c); // gradient angle
+    TX[i] = -Math.sin(th); TY[i] = Math.cos(th);
+  }
+  const sample = (img, x, y) => {
+    if (x < 0) x = 0; else if (x > w - 1.001) x = w - 1.001;
+    if (y < 0) y = 0; else if (y > h - 1.001) y = h - 1.001;
+    const x0 = x | 0, y0 = y | 0, fx = x - x0, fy = y - y0, i = y0 * w + x0;
+    return (img[i] * (1 - fx) + img[i + 1] * fx) * (1 - fy) + (img[i + w] * (1 - fx) + img[i + w + 1] * fx) * fy;
+  };
+  // 1-D DoG across the flow: f(t) = Gσ(t) − Gσs(t), σs = 1.6σ (each normalised).
+  const ss = 1.6 * sigma, T = Math.ceil(3 * ss), kc = new Float32Array(2 * T + 1);
+  let sc1 = 0, ss1 = 0;
+  for (let t = -T; t <= T; t++) { sc1 += Math.exp(-t * t / (2 * sigma * sigma)); ss1 += Math.exp(-t * t / (2 * ss * ss)); }
+  for (let t = -T; t <= T; t++) kc[t + T] = Math.exp(-t * t / (2 * sigma * sigma)) / sc1 - Math.exp(-t * t / (2 * ss * ss)) / ss1;
+  const H1 = Gt; // reuse
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x, nx = TY[i], ny = -TX[i]; // normal = gradient direction
+    let acc = 0;
+    for (let t = -T; t <= T; t++) acc += kc[t + T] * sample(G, x + nx * t, y + ny * t);
+    H1[i] = -acc; // positive on the dark side
+  }
+  // Average along the flow curve in both directions.
+  const S = Math.ceil(2 * sigmaM), km = new Float32Array(S + 1);
+  for (let s = 0; s <= S; s++) km[s] = Math.exp(-s * s / (2 * sigmaM * sigmaM));
+  const out = new Float32Array(n);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x;
+    let acc = H1[i] * km[0], wsum = km[0];
+    for (const dir of [1, -1]) {
+      let px = x + 0.5, py = y + 0.5, vx = TX[i] * dir, vy = TY[i] * dir;
+      for (let s = 1; s <= S; s++) {
+        px += vx; py += vy;
+        const xi = px | 0, yi = py | 0;
+        if (xi < 0 || yi < 0 || xi >= w || yi >= h) break;
+        const j = yi * w + xi;
+        acc += H1[j] * km[s]; wsum += km[s];
+        let ux = TX[j], uy = TY[j];
+        if (ux * vx + uy * vy < 0) { ux = -ux; uy = -uy; } // keep heading the same way
+        vx = ux; vy = uy;
+      }
+    }
+    out[i] = acc / wsum;
+  }
+  return out;
+}
+// AI styles: the model's drawing (gray bytes, 0 = ink … 255 = paper, at the model's resolution
+// aw×ah) is kept as is and only thresholded when drawn, after smooth enlarging, so edges stay clean
+// at any print size. `dark` (blurred photo brightness at w×h) drives the optional hair fill.
+function aiLines(ai, aw, ah, dark, w, h, p) {
+  const R = { kind: "ai", w: aw, h: ah, ai, thr: 0.3 + 0.55 * (p.sens / 100), speck: p.speck, thick: p.thick, fill: null, fw: w, fh: h,
+    // Pencil: keep the model's grey shading. sens 50 = exactly as drawn; higher = darker lines.
+    pencil: !!p.pencil, gamma: 0.5 + p.sens / 100 };
+  if (p.fill) {
+    const n = w * h, unit = Math.max(w, h) / REF_LONG, thr = p.fillThr / 100, m = new Uint8Array(n);
+    for (let i = 0; i < n; i++) if (dark[i] < thr) m[i] = 1;
+    removeSpecks(m, w, h, Math.round(150 * unit * unit), Math.round(n * 0.08));
+    R.fill = new Uint8Array(n);
+    for (let i = 0; i < n; i++) if (m[i]) R.fill[i] = 255;
+  }
+  return R;
+}
+/** Threshold an enlarged AI drawing (RGBA bytes at W×H) into a clean binary mask. */
+function aiBinary(rgba, W, H, R) {
+  const n = W * H, unit = Math.max(W, H) / REF_LONG, t = R.thr * 255;
+  let bin = new Uint8Array(n);
+  for (let i = 0; i < n; i++) if (rgba[i * 4] < t) bin[i] = 1;
+  removeSpecks(bin, W, H, Math.round(R.speck * 0.5 * unit * unit));
+  bin = dilate(bin, W, H, Math.round(R.thick * 0.5 * unit));
   return bin;
 }
 // ---------- End of pipeline ----------
 
+// ---------- Drawing a pipeline result at any size ----------
+/** Draws a pipeline result (raster or vector) into ctx at W×H, black on white. */
+function renderResult(ctx, R, W, H) {
+  ctx.save();
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
+  if (R.kind === "raster") {
+    const c = document.createElement("canvas"); c.width = R.w; c.height = R.h;
+    const cx = c.getContext("2d");
+    cx.putImageData(binToImageData(R.bin, cx, R.w, R.h), 0, 0);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(c, 0, 0, W, H);
+    c.width = c.height = 0;
+  } else if (R.kind === "ai") {
+    if (!R.aiCanvas) {
+      const c = document.createElement("canvas"); c.width = R.w; c.height = R.h;
+      const cx = c.getContext("2d"), id = cx.createImageData(R.w, R.h);
+      for (let i = 0; i < R.ai.length; i++) { const v = R.ai[i]; id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = v; id.data[i * 4 + 3] = 255; }
+      cx.putImageData(id, 0, 0);
+      R.aiCanvas = c;
+    }
+    // Enlarge smoothly, then either keep the pencil greys (darkness curve) or threshold to clean contours.
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const cx = c.getContext("2d", { willReadFrequently: true });
+    cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = "high";
+    cx.drawImage(R.aiCanvas, 0, 0, W, H);
+    const id = cx.getImageData(0, 0, W, H);
+    if (R.pencil) {
+      const lut = new Uint8Array(256);
+      for (let v = 0; v < 256; v++) lut[v] = Math.round(255 * Math.pow(v / 255, R.gamma));
+      const d = id.data;
+      for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = lut[d[i]];
+      cx.putImageData(id, 0, 0);
+    } else {
+      cx.putImageData(binToImageData(aiBinary(id.data, W, H, R), cx, W, H), 0, 0);
+    }
+    ctx.drawImage(c, 0, 0);
+    c.width = c.height = 0;
+    if (R.fill) {
+      if (!R.fillCanvas) {
+        const f = document.createElement("canvas"); f.width = R.fw; f.height = R.fh;
+        const fx = f.getContext("2d"), id = fx.createImageData(R.fw, R.fh);
+        for (let i = 0; i < R.fill.length; i++) id.data[i * 4 + 3] = R.fill[i];
+        fx.putImageData(id, 0, 0);
+        R.fillCanvas = f;
+      }
+      ctx.imageSmoothingEnabled = true; ctx.drawImage(R.fillCanvas, 0, 0, W, H);
+    }
+  } else {
+    if (R.fill) {
+      if (!R.fillCanvas) {
+        const c = document.createElement("canvas"); c.width = R.w; c.height = R.h;
+        const cx = c.getContext("2d"), id = cx.createImageData(R.w, R.h);
+        for (let i = 0; i < R.fill.length; i++) id.data[i * 4 + 3] = R.fill[i];
+        cx.putImageData(id, 0, 0);
+        R.fillCanvas = c;
+      }
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(R.fillCanvas, 0, 0, W, H);
+    }
+    ctx.scale(W / R.w, H / R.h);
+    ctx.strokeStyle = "#000"; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    for (const P of R.paths) {
+      const m = P.xs.length;
+      if (!P.wd) {
+        ctx.lineWidth = P.width;
+        ctx.beginPath(); ctx.moveTo(P.xs[0], P.ys[0]);
+        for (let j = 1; j < m; j++) ctx.lineTo(P.xs[j], P.ys[j]);
+        ctx.stroke();
+      } else {
+        for (let j = 1; j < m; j++) {
+          ctx.lineWidth = (P.wd[j - 1] + P.wd[j]) / 2;
+          ctx.beginPath(); ctx.moveTo(P.xs[j - 1], P.ys[j - 1]); ctx.lineTo(P.xs[j], P.ys[j]); ctx.stroke();
+        }
+      }
+    }
+  }
+  ctx.restore();
+}
+
 
 // ---------- App state ----------
 const PRESETS = {
-  clean:    { mode: "xdog", detail: 5,   sens: 62, thick: 2, speck: 80,  contrast: 15, brightness: 0, fill: false, fillThr: 18 },
-  detailed: { mode: "xdog", detail: 7,   sens: 70, thick: 1, speck: 30,  contrast: 10, brightness: 0, fill: false, fillThr: 18 },
-  bold:     { mode: "xdog", detail: 3.5, sens: 58, thick: 4, speck: 150, contrast: 25, brightness: 0, fill: true,  fillThr: 20 },
+  aiColor:  { mode: "ai-contour", detail: 7, sens: 60, thick: 0, speck: 40, contrast: 15, brightness: 0, fill: false, fillThr: 15, texture: 0 },
+  aiSketch: { mode: "ai-anime",   detail: 7, sens: 50, thick: 0, speck: 30, contrast: 15, brightness: 0, fill: false, fillThr: 15, texture: 0, pencil: true },
+  color:    { mode: "outline", detail: 7,   sens: 72, thick: 1.5, speck: 80,  contrast: 15, brightness: 0, fill: false, fillThr: 15, texture: 0 },
+  detailed: { mode: "outline", detail: 8,   sens: 78, thick: 1.2, speck: 45,  contrast: 15, brightness: 0, fill: false, fillThr: 15, texture: 0 },
+  sketch:   { mode: "sketch",  detail: 6.5, sens: 70, thick: 2.2, speck: 60,  contrast: 15, brightness: 0, fill: true,  fillThr: 15, texture: 0 },
+  bold:     { mode: "xdog",    detail: 3.5, sens: 58, thick: 4,   speck: 150, contrast: 25, brightness: 0, fill: true,  fillThr: 20, texture: 0 },
 };
 const SLIDERS = [
   { key: "detail", label: "Detail", min: 1, max: 10, step: 0.5, fmt: v => `${v} · σ ${sigmaFromDetail(v).toFixed(1)}` },
   { key: "sens", label: "Edge sensitivity", min: 1, max: 100, step: 1, fmt: v => `${v}` },
-  { key: "thick", label: "Line thickness", min: 0, max: 6, step: 1, fmt: v => `${v} px` },
-  { key: "speck", label: "Clean up specks", min: 0, max: 500, step: 5, fmt: v => v ? `< ${v} px` : "off" },
+  { key: "thick", label: "Line thickness", min: 0, max: 6, step: 0.1, fmt: v => `${v} px` },
+  { key: "speck", label: "Clean up short bits", min: 0, max: 300, step: 5, fmt: v => v ? `${v}` : "off" },
+  { key: "texture", label: "Ignore texture (checks, stripes)", min: 0, max: 100, step: 5, fmt: v => v ? `${v}` : "off" },
   { key: "contrast", label: "Contrast", min: -50, max: 100, step: 1, fmt: v => (v > 0 ? "+" : "") + v },
   { key: "brightness", label: "Brightness", min: -50, max: 50, step: 1, fmt: v => (v > 0 ? "+" : "") + v },
 ];
@@ -587,7 +998,7 @@ const FILL_SLIDER = { key: "fillThr", label: "Fill threshold (darkness)", min: 3
 
 const S = {
   source: null, name: "photo", fullW: 0, fullH: 0, workW: 0, workH: 0, workRGBA: null,
-  params: { ...PRESETS.clean },
+  params: null, // set from DEFAULT_PRESET below
   strokes: [], redo: [], live: null,
   tool: "move", brush: 12, haldi: false,
   view: { s: 1, tx: 0, ty: 0, fitW: 0, fitH: 0 },
@@ -595,7 +1006,7 @@ const S = {
 
 const $ = id => document.getElementById(id);
 const view = $("view"), vctx = view.getContext("2d");
-const cmp = $("cmp"), origCanvas = $("origCanvas");
+const cmp = $("cmp");
 const resultCanvas = document.createElement("canvas");
 const overlay = document.createElement("canvas");
 let haldiTex = null;
@@ -619,7 +1030,16 @@ function buildSlider(def, parent) {
 SLIDERS.forEach(d => buildSlider(d, $("sliders")));
 buildSlider(FILL_SLIDER, $("fillSlider"));
 
+// AI styles only use some sliders; the rest act on the classic edge detector.
+const AI_HIDDEN = ["detail", "contrast", "brightness", "texture"];
 function syncControls() {
+  const ai = isAI(S.params.mode);
+  for (const k of AI_HIDDEN) sliderEls[k].wrap.hidden = ai;
+  $("aiNote").hidden = !(ai && !aiAvailable());
+  const pencil = ai && !!S.params.pencil;
+  $("pencilRow").hidden = !ai; $("pencil").checked = pencil;
+  for (const k of ["thick", "speck"]) sliderEls[k].wrap.hidden = pencil;
+  sliderEls.sens.wrap.querySelector("label").textContent = pencil ? "Pencil darkness" : "Edge sensitivity";
   for (const k in sliderEls) {
     const { input, out, def } = sliderEls[k];
     input.value = S.params[k]; out.textContent = def.fmt(S.params[k]);
@@ -636,10 +1056,129 @@ function applyPreset(name) {
   syncControls(); schedule(0);
 }
 $("preset").addEventListener("change", e => applyPreset(e.target.value));
-$("reset").addEventListener("click", () => applyPreset("clean"));
-$("mode").addEventListener("change", e => { S.params.mode = e.target.value; markCustom(); schedule(0); });
+$("reset").addEventListener("click", () => applyPreset(DEFAULT_PRESET));
+$("mode").addEventListener("change", e => { S.params.mode = e.target.value; syncControls(); markCustom(); schedule(0); });
+$("pencil").addEventListener("change", e => { S.params.pencil = e.target.checked; syncControls(); markCustom(); schedule(0); });
 $("fill").addEventListener("change", e => { S.params.fill = e.target.checked; syncControls(); markCustom(); schedule(0); });
+// ---------- AI drawing: Informative Drawings model, run in the browser with ONNX Runtime Web ----------
+// The model needs real web URLs to load its files, so AI styles are only offered over http(s).
+const AI_SIZE = 768;
+const AI_MODELS = { "ai-contour": "models/coloring-book-768.onnx", "ai-anime": "models/sketch-768.onnx" };
+function isAI(mode) { return mode === "ai-contour" || mode === "ai-anime"; }
+function aiAvailable() { return location.protocol === "http:" || location.protocol === "https:"; }
+const AI = { sessions: {}, result: null, running: null, ortReady: null, dark: null };
+const DEFAULT_PRESET = aiAvailable() ? "aiColor" : "color";
+S.params = { ...PRESETS[DEFAULT_PRESET] };
+$("preset").value = DEFAULT_PRESET;
+if (!aiAvailable()) {
+  for (const sel of ["preset", "mode"]) $(sel).querySelectorAll("option").forEach(o => { if (/^ai/i.test(o.value)) o.disabled = true; });
+  $("aiNote").textContent = "AI styles need the app to be opened from a web address (e.g. GitHub Pages), not from a file.";
+}
 syncControls();
+
+function setAIStatus(t) { $("veil").textContent = t; }
+function loadOrt() {
+  if (!AI.ortReady) AI.ortReady = new Promise((res, rej) => {
+    const sc = document.createElement("script");
+    sc.src = "vendor/ort.wasm.min.js";
+    sc.onload = () => {
+      ort.env.wasm.wasmPaths = new URL("vendor/", location.href).href;
+      ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
+      res();
+    };
+    sc.onerror = () => { AI.ortReady = null; rej(new Error("could not load the AI runtime")); };
+    document.head.appendChild(sc);
+  });
+  return AI.ortReady;
+}
+/** Download with a progress callback (percent). */
+async function fetchBytes(url, onPct) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+  const total = +r.headers.get("content-length") || 0;
+  if (!r.body) return new Uint8Array(await r.arrayBuffer());
+  const reader = r.body.getReader(), parts = [];
+  let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value); got += value.length;
+    if (total) onPct(Math.min(100, Math.round(got / total * 100)));
+  }
+  const out = new Uint8Array(got);
+  let o = 0; for (const part of parts) { out.set(part, o); o += part.length; }
+  return out;
+}
+async function getSession(mode) {
+  if (AI.sessions[mode]) return AI.sessions[mode];
+  setAIStatus("Loading AI runtime…");
+  await loadOrt();
+  const bytes = await fetchBytes(AI_MODELS[mode], pct => setAIStatus(`Downloading AI model… ${pct}%`));
+  setAIStatus("Starting AI…"); await nextFrame();
+  return (AI.sessions[mode] = await ort.InferenceSession.create(bytes, { executionProviders: ["wasm"] }));
+}
+/** Runs the model on the (cropped) working image once; cached until the photo, crop or style changes. */
+async function generateAI(mode) {
+  const key = S.imageId + "|" + mode;
+  if (AI.result && AI.result.key === key) return AI.result;
+  if (AI.running && AI.running.key === key) return AI.running.promise;
+  const promise = (async () => {
+    const sess = await getSession(mode);
+    // Fit the photo into a square and repeat its edge pixels into the padding (no stretching).
+    const N = AI_SIZE, k = N / Math.max(S.workW, S.workH);
+    const iw = Math.max(1, Math.round(S.workW * k)), ih = Math.max(1, Math.round(S.workH * k));
+    const ox = (N - iw) >> 1, oy = (N - ih) >> 1;
+    const c = document.createElement("canvas"); c.width = c.height = N;
+    const x = c.getContext("2d", { willReadFrequently: true });
+    x.imageSmoothingQuality = "high";
+    x.drawImage(cmp, ox, oy, iw, ih); // cmp holds the working photo
+    if (oy) { x.drawImage(c, ox, oy, iw, 1, ox, 0, iw, oy); x.drawImage(c, ox, oy + ih - 1, iw, 1, ox, oy + ih, iw, N - oy - ih); }
+    if (ox) { x.drawImage(c, ox, 0, 1, N, 0, 0, ox, N); x.drawImage(c, ox + iw - 1, 0, 1, N, ox + iw, 0, N - ox - iw, N); }
+    const d = x.getImageData(0, 0, N, N).data, NN = N * N, input = new Float32Array(3 * NN);
+    for (let i = 0; i < NN; i++) { input[i] = d[i * 4] / 255; input[NN + i] = d[i * 4 + 1] / 255; input[2 * NN + i] = d[i * 4 + 2] / 255; }
+    c.width = c.height = 0;
+    setAIStatus("Drawing with AI… (10–30 s, the screen may freeze)"); await nextFrame();
+    const out = await sess.run({ [sess.inputNames[0]]: new ort.Tensor("float32", input, [1, 3, N, N]) });
+    const o = out[sess.outputNames[0]].data, ai = new Uint8Array(iw * ih);
+    for (let y = 0; y < ih; y++) for (let xx = 0; xx < iw; xx++) {
+      const v = o[(y + oy) * N + xx + ox] * 255;
+      ai[y * iw + xx] = v < 0 ? 0 : v > 255 ? 255 : v;
+    }
+    return { key, ai, w: iw, h: ih };
+  })();
+  AI.running = { key, promise };
+  try { AI.result = await promise; return AI.result; }
+  finally { AI.running = null; }
+}
+/** The AI result for the current photo/style, or null if it still has to be generated. */
+function currentAI() {
+  const key = S.imageId + "|" + S.params.mode;
+  return AI.result && AI.result.key === key ? AI.result : null;
+}
+/** Blurred photo brightness (for the hair fill in AI styles), cached per photo/crop. */
+function darkMap() {
+  if (AI.dark && AI.dark.id === S.imageId) return AI.dark.map;
+  const n = S.workW * S.workH, g = toGray(S.workRGBA, S.workW, S.workH, 0, 0), m = new Float32Array(n), t = new Float32Array(n);
+  gaussianBlur(g, m, t, S.workW, S.workH, 3 * Math.max(S.workW, S.workH) / REF_LONG);
+  AI.dark = { id: S.imageId, map: m };
+  return m;
+}
+function aiResult() {
+  const A = currentAI();
+  return A ? aiLines(A.ai, A.w, A.h, darkMap(), S.workW, S.workH, S.params) : null;
+}
+function startAI() {
+  if (!aiAvailable()) { applyPreset("color"); return; }
+  if (AI.running) return;
+  showVeil("Preparing AI…");
+  generateAI(S.params.mode)
+    .then(() => { hideVeil(); run(); })
+    .catch(err => {
+      hideVeil(); console.warn(err);
+      alert(`AI drawing failed (${err.message}). Switching to the classic coloring book.`);
+      applyPreset("color");
+    });
+}
 
 // ---------- Loading an image ----------
 async function decode(file) {
@@ -661,23 +1200,9 @@ async function loadFile(file) {
   showVeil("Loading photo…");
   try {
     const src = await decode(file);
-    S.source = src; S.fullW = srcW(src); S.fullH = srcH(src);
+    S.source = src; S.crop = null;
     S.name = (file.name || "photo").replace(/\.[^.]+$/, "") || "photo";
-    const k = Math.min(1, REF_LONG / Math.max(S.fullW, S.fullH));
-    S.workW = Math.max(1, Math.round(S.fullW * k)); S.workH = Math.max(1, Math.round(S.fullH * k));
-    const c = document.createElement("canvas");
-    c.width = S.workW; c.height = S.workH;
-    const cx = c.getContext("2d", { willReadFrequently: true });
-    cx.imageSmoothingQuality = "high";
-    cx.drawImage(src, 0, 0, S.workW, S.workH);
-    S.workRGBA = cx.getImageData(0, 0, S.workW, S.workH).data;
-    for (const cv of [view, cmp, origCanvas, resultCanvas, overlay]) { cv.width = S.workW; cv.height = S.workH; }
-    origCanvas.getContext("2d").drawImage(c, 0, 0);
-    cmp.getContext("2d").drawImage(c, 0, 0);
-    haldiTex = null;
-    S.strokes = []; S.redo = []; S.live = null; updateHistory();
-    S.imageId = (S.imageId || 0) + 1; fullCache = null; EX.cropX = EX.cropY = 0.5;
-    $("info").textContent = `${S.fullW} × ${S.fullH} px`;
+    setupWorking();
     $("empty").hidden = true; $("app").hidden = false;
     layout(true);
     run();
@@ -686,6 +1211,29 @@ async function loadFile(file) {
     console.warn(err);
     alert("Could not open this image. Try a JPG or PNG photo.");
   } finally { hideVeil(); }
+}
+/** Source rectangle in photo pixels: the crop, or the whole photo. */
+function srcRect() { return S.crop || { x: 0, y: 0, w: srcW(S.source), h: srcH(S.source) }; }
+/** Builds the ≤1200 px working copy of the (cropped) photo and resets edits. */
+function setupWorking() {
+  const r = srcRect();
+  S.fullW = Math.round(r.w); S.fullH = Math.round(r.h);
+  const k = Math.min(1, REF_LONG / Math.max(S.fullW, S.fullH));
+  S.workW = Math.max(1, Math.round(S.fullW * k)); S.workH = Math.max(1, Math.round(S.fullH * k));
+  const c = document.createElement("canvas");
+  c.width = S.workW; c.height = S.workH;
+  const cx = c.getContext("2d", { willReadFrequently: true });
+  cx.imageSmoothingQuality = "high";
+  cx.drawImage(S.source, r.x, r.y, r.w, r.h, 0, 0, S.workW, S.workH);
+  S.workRGBA = cx.getImageData(0, 0, S.workW, S.workH).data;
+  for (const cv of [view, cmp, resultCanvas, overlay]) { cv.width = S.workW; cv.height = S.workH; }
+  cmp.getContext("2d").drawImage(c, 0, 0);
+  haldiTex = null;
+  S.strokes = []; S.redo = []; S.live = null; updateHistory();
+  S.imageId = (S.imageId || 0) + 1; fullCache = null; EX.cropX = EX.cropY = 0.5;
+  const full = `${srcW(S.source)} × ${srcH(S.source)} px`;
+  $("info").textContent = S.crop ? `${full} · cropped to ${S.fullW} × ${S.fullH}` : full;
+  $("resetCrop").disabled = !S.crop;
 }
 $("file").addEventListener("change", e => { loadFile(e.target.files[0]); e.target.value = ""; });
 $("file2").addEventListener("change", e => { loadFile(e.target.files[0]); e.target.value = ""; });
@@ -715,9 +1263,12 @@ function binToImageData(bin, ctx, w, h) {
 function run() {
   if (!S.workRGBA) return;
   const t0 = performance.now();
-  const bin = lineArt(S.workRGBA, S.workW, S.workH, S.params);
-  const rctx = resultCanvas.getContext("2d");
-  rctx.putImageData(binToImageData(bin, rctx, S.workW, S.workH), 0, 0);
+  let R;
+  if (isAI(S.params.mode)) {
+    R = aiResult();
+    if (!R) { startAI(); return; } // run() is called again when the drawing is ready
+  } else R = lineArt(S.workRGBA, S.workW, S.workH, S.params);
+  renderResult(resultCanvas.getContext("2d"), R, S.workW, S.workH);
   composite();
   $("busy").textContent = `${Math.round(performance.now() - t0)} ms`;
 }
@@ -735,6 +1286,13 @@ function composite() {
     vctx.fillStyle = "#8B2A12";
     vctx.fillRect(0, 0, S.workW, S.workH);
     vctx.globalCompositeOperation = "source-over";
+  }
+  if (S.live && S.live.mode === "keep" && S.live.pts.length > 1) {
+    vctx.save();
+    vctx.lineWidth = Math.max(2, S.workW / 300); vctx.setLineDash([vctx.lineWidth * 4, vctx.lineWidth * 3]);
+    vctx.strokeStyle = "#d22"; vctx.beginPath();
+    S.live.pts.forEach(([x, y], i) => (i ? vctx.lineTo(x * S.workW, y * S.workH) : vctx.moveTo(x * S.workW, y * S.workH)));
+    vctx.stroke(); vctx.restore();
   }
   if (typeof schedulePreview === "function") schedulePreview();
 }
@@ -768,14 +1326,10 @@ $("haldi").addEventListener("change", e => { S.haldi = e.target.checked; composi
 const vp = $("vp"), stage = $("stage");
 function layout(resetView) {
   if (!S.workW) return;
-  const w = vp.clientWidth || 300;
-  const h = Math.max(240, Math.min(w * S.workH / S.workW, innerHeight * 0.68));
-  vp.style.height = h + "px"; $("origFrame").style.height = h + "px";
+  const w = vp.clientWidth || 300, h = vp.clientHeight || 300;
   const fs = Math.min(w / S.workW, h / S.workH);
   S.view.fitW = S.workW * fs; S.view.fitH = S.workH * fs;
   stage.style.width = S.view.fitW + "px"; stage.style.height = S.view.fitH + "px";
-  const of = $("origFrame"), ofs = Math.min(of.clientWidth / S.workW, h / S.workH);
-  origCanvas.style.width = S.workW * ofs + "px"; origCanvas.style.height = S.workH * ofs + "px";
   if (resetView) S.view.s = 1;
   applyView();
 }
@@ -819,6 +1373,7 @@ vp.addEventListener("pointerdown", e => {
   pts.set(e.pointerId, vpPoint(e));
   if (pts.size === 1) {
     if (S.tool === "move") gesture = { type: "pan", last: vpPoint(e) };
+    else if (S.tool === "crop") { gesture = { type: "crop", a: imgPoint(e) }; setCropRect(gesture.a, gesture.a); }
     else { gesture = { type: "draw" }; startStroke(imgPoint(e)); }
   } else if (pts.size === 2) {
     if (S.live) cancelStroke();
@@ -835,6 +1390,8 @@ vp.addEventListener("pointermove", e => {
     const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
     for (const ev of (evs.length ? evs : [e])) extendStroke(imgPoint(ev));
     composite();
+  } else if (gesture.type === "crop") {
+    setCropRect(gesture.a, imgPoint(e));
   } else if (gesture.type === "pan") {
     S.view.tx += p.x - gesture.last.x; S.view.ty += p.y - gesture.last.y; gesture.last = p; applyView();
   } else if (gesture.type === "pinch" && pts.size >= 2) {
@@ -852,6 +1409,7 @@ function endPointer(e) {
     if (e.type === "pointercancel") cancelStroke(); else commitStroke();
   }
   // After a pinch, the remaining finger pans (never draws) until all fingers lift.
+  if (gesture?.type === "crop") $("cropApply").disabled = !pendingCrop || pendingCrop.w < 0.03 || pendingCrop.h < 0.03;
   if (pts.size === 1 && gesture?.type === "pinch") gesture = { type: "pan", last: [...pts.values()][0] };
   if (pts.size === 0) gesture = null;
 }
@@ -859,7 +1417,8 @@ vp.addEventListener("pointerup", endPointer);
 vp.addEventListener("pointercancel", endPointer);
 
 // ---------- Manual edits (vector strokes, replayable at any resolution) ----------
-// Each stroke: { mode: "pen"|"eraser", size (fraction of long side), pts: [[x,y] normalised] } or { mode: "clear" }.
+// Each stroke: { mode: "pen"|"eraser", size (fraction of long side), pts: [[x,y] normalised] },
+// { mode: "keep", pts } (a loop: everything outside it turns white) or { mode: "clear" }.
 function strokeStyle(ctx, st, long) {
   const c = st.mode === "pen" ? "#000" : "#fff";
   ctx.strokeStyle = c; ctx.fillStyle = c;
@@ -867,6 +1426,12 @@ function strokeStyle(ctx, st, long) {
 }
 function drawStroke(ctx, st, w, h) {
   if (st.mode === "clear") { ctx.clearRect(0, 0, w, h); return; }
+  if (st.mode === "keep") {
+    ctx.save(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.rect(0, 0, w, h);
+    st.pts.forEach(([x, y], i) => (i ? ctx.lineTo(x * w, y * h) : ctx.moveTo(x * w, y * h)));
+    ctx.closePath(); ctx.fill("evenodd"); ctx.restore();
+    return;
+  }
   const long = Math.max(w, h);
   strokeStyle(ctx, st, long);
   const P = st.pts;
@@ -885,8 +1450,8 @@ function replayOverlay() {
   composite();
 }
 function startStroke(p) {
-  S.live = { mode: S.tool, size: S.brush / REF_LONG, pts: [p] };
-  drawStroke(overlay.getContext("2d"), S.live, S.workW, S.workH);
+  S.live = S.tool === "keep" ? { mode: "keep", pts: [p] } : { mode: S.tool, size: S.brush / REF_LONG, pts: [p] };
+  if (S.live.mode !== "keep") drawStroke(overlay.getContext("2d"), S.live, S.workW, S.workH);
   composite();
 }
 function extendStroke(p) {
@@ -894,11 +1459,19 @@ function extendStroke(p) {
   const dx = (p[0] - last[0]) * S.workW, dy = (p[1] - last[1]) * S.workH;
   if (dx * dx + dy * dy < 0.5) return;
   st.pts.push(p);
+  if (st.mode === "keep") return; // drawn as an outline by composite() until the loop is closed
   const ctx = overlay.getContext("2d");
   strokeStyle(ctx, st, Math.max(S.workW, S.workH));
   ctx.beginPath(); ctx.moveTo(last[0] * S.workW, last[1] * S.workH); ctx.lineTo(p[0] * S.workW, p[1] * S.workH); ctx.stroke();
 }
-function commitStroke() { S.strokes.push(S.live); S.live = null; S.redo = []; updateHistory(); }
+function commitStroke() {
+  const st = S.live; S.live = null;
+  if (st.mode === "keep") {
+    if (st.pts.length < 3) { composite(); return; }
+    drawStroke(overlay.getContext("2d"), st, S.workW, S.workH);
+  }
+  S.strokes.push(st); S.redo = []; updateHistory(); composite();
+}
 function cancelStroke() { S.live = null; replayOverlay(); }
 function undo() { if (!S.strokes.length) return; S.redo.push(S.strokes.pop()); replayOverlay(); updateHistory(); }
 function redo() { if (!S.redo.length) return; S.strokes.push(S.redo.pop()); replayOverlay(); updateHistory(); }
@@ -918,10 +1491,47 @@ addEventListener("keydown", e => {
   if (k === "z" && !e.shiftKey) { e.preventDefault(); undo(); }
   else if (k === "y" || (k === "z" && e.shiftKey)) { e.preventDefault(); redo(); }
 });
-document.querySelectorAll("[data-tool]").forEach(b => b.addEventListener("click", () => {
-  S.tool = b.dataset.tool;
-  document.querySelectorAll("[data-tool]").forEach(x => x.setAttribute("aria-pressed", x === b));
-  vp.classList.toggle("draw", S.tool !== "move");
+function setTool(t) {
+  S.tool = t;
+  document.querySelectorAll("[data-tool]").forEach(x => x.setAttribute("aria-pressed", x.dataset.tool === t));
+  vp.classList.toggle("draw", t !== "move");
+  $("cropBar").hidden = t !== "crop";
+  if (t !== "crop") clearCropRect();
+}
+document.querySelectorAll("[data-tool]").forEach(b => b.addEventListener("click", () => setTool(b.dataset.tool)));
+
+// ---------- Crop: re-process just the chosen part of the photo ----------
+let pendingCrop = null;
+function setCropRect(a, b) {
+  const cl = v => Math.min(1, Math.max(0, v));
+  const x0 = cl(Math.min(a[0], b[0])), y0 = cl(Math.min(a[1], b[1])), x1 = cl(Math.max(a[0], b[0])), y1 = cl(Math.max(a[1], b[1]));
+  pendingCrop = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  Object.assign($("cropRect").style, { display: "block", left: x0 * 100 + "%", top: y0 * 100 + "%", width: (x1 - x0) * 100 + "%", height: (y1 - y0) * 100 + "%" });
+}
+function clearCropRect() { pendingCrop = null; $("cropRect").style.display = "none"; $("cropApply").disabled = true; }
+function applyCrop(rect) {
+  if (activeStrokes().length && !confirm("Cropping clears your pen, eraser and keep-area edits. Continue?")) return;
+  S.crop = rect; setupWorking(); layout(true); run(); updateExport();
+}
+$("cropApply").addEventListener("click", () => {
+  if (!pendingCrop) return;
+  const r = srcRect(), c = pendingCrop;
+  applyCrop({ x: r.x + c.x * r.w, y: r.y + c.y * r.h, w: Math.max(16, c.w * r.w), h: Math.max(16, c.h * r.h) });
+  setTool("move");
+});
+$("cropCancel").addEventListener("click", () => setTool("move"));
+$("resetCrop").addEventListener("click", () => applyCrop(null));
+
+// Hold "Original" to peek at the photo.
+const hold = $("holdOrig");
+hold.addEventListener("pointerdown", e => { e.preventDefault(); cmp.style.display = "block"; cmp.style.clipPath = "none"; });
+for (const t of ["pointerup", "pointerleave", "pointercancel"]) hold.addEventListener(t, () => $("cmpRange").dispatchEvent(new Event("input")));
+
+// Tabs: one group of controls at a time, so there's less scrolling away from the preview.
+document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("[data-tab]").forEach(x => x.setAttribute("aria-selected", x === b));
+  document.querySelectorAll("[data-panel]").forEach(p => (p.hidden = p.dataset.panel !== b.dataset.tab));
+  if (b.dataset.tab === "print") updateExport(); // the layout preview needs a visible width
 }));
 $("brush").addEventListener("input", e => { S.brush = +e.target.value; $("brushOut").textContent = S.brush + " px"; });
 
@@ -960,9 +1570,18 @@ async function getFullRes() {
     const W = S.fullW, H = S.fullH;
     const c = document.createElement("canvas"); c.width = W; c.height = H;
     const ctx = c.getContext("2d", { willReadFrequently: true });
-    ctx.drawImage(S.source, 0, 0, W, H);
-    const bin = lineArt(ctx.getImageData(0, 0, W, H).data, W, H, S.params);
-    ctx.putImageData(binToImageData(bin, ctx, W, H), 0, 0);
+    if (isAI(S.params.mode)) {
+      // AI styles: enlarge the model's drawing smoothly and threshold it at full resolution.
+      if (!currentAI()) await generateAI(S.params.mode);
+      renderResult(ctx, aiResult(), W, H);
+    } else if (S.params.mode === "outline" || S.params.mode === "sketch") {
+      // Vector styles: trace at working size, then draw the smooth strokes at full resolution.
+      renderResult(ctx, lineArt(S.workRGBA, S.workW, S.workH, S.params), W, H);
+    } else {
+      const r = srcRect();
+      ctx.drawImage(S.source, r.x, r.y, r.w, r.h, 0, 0, W, H);
+      renderResult(ctx, lineArt(ctx.getImageData(0, 0, W, H).data, W, H, S.params), W, H);
+    }
     fullCache = { key, canvas: c };
     return c;
   } finally { hideVeil(); }
@@ -973,7 +1592,8 @@ function activeStrokes() {
   S.strokes.forEach((st, i) => { if (st.mode === "clear") start = i + 1; });
   return S.strokes.slice(start);
 }
-const exportOpts = () => ({ mirror: $("mirror").checked, fit: EX.fit, cropX: EX.cropX, cropY: EX.cropY });
+const exportOpts = () => ({ mirror: $("mirror").checked, fit: EX.fit, cropX: EX.cropX, cropY: EX.cropY,
+  pencil: isAI(S.params.mode) && !!S.params.pencil }); // pencil shading is printed in grey, not thresholded
 async function fullArt() {
   return { src: await getFullRes(), srcW: S.fullW, srcH: S.fullH, strokes: activeStrokes(), ...exportOpts() };
 }
@@ -991,7 +1611,7 @@ $("download").addEventListener("click", async () => {
     const c = document.createElement("canvas"); c.width = W; c.height = H;
     const ctx = c.getContext("2d", { willReadFrequently: true });
     drawArt(ctx, { ...art, fit: "fit" }, W, H, 0, 0);
-    thresholdCanvas(ctx, W, H);
+    if (!art.pencil) thresholdCanvas(ctx, W, H);
     downloadBlob(await toBlob(c), `${S.name}-line-art${art.mirror ? "-mirrored" : ""}.png`);
     c.width = c.height = 0;
   } catch (err) {
@@ -1277,8 +1897,9 @@ function renderPage(L, page, art, dpi, marks = true) {
   ctx.beginPath(); ctx.rect(G.m, G.m, G.printW, G.printH); ctx.clip();
   for (const o of origins) drawArt(ctx, art, G.canvasW, G.canvasH, o.x, o.y);
   ctx.restore();
-  // 2. Smooth scaling leaves grey edges: snap to pure black/white before adding the grey marks.
-  thresholdCanvas(ctx, G.pageW, G.pageH);
+  // 2. Smooth scaling leaves grey edges: snap to pure black/white before adding the grey marks
+  //    (except pencil-shaded AI sketches, which are printed in grey on purpose).
+  if (!art.pencil) thresholdCanvas(ctx, G.pageW, G.pageH);
   if (marks) (L.kind === "single" ? marksSingle : marksTile)(ctx, L, G, page, origins, c.info);
   return c;
 }
